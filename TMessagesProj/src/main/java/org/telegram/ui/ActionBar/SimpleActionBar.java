@@ -1342,7 +1342,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
             actionModeTitle = new AnimatedTextView(getContext(), true, true, true);
             actionModeTitle.setTextSize(dp(18));
-            actionModeTitle.setTypeface(AndroidUtilities.bold());
+            android.graphics.Typeface revHeaderTf = com.revgram.messenger.RevGramConfig.getUnboundedHeaders() ? com.revgram.messenger.RevGramFonts.unboundedSemiBold() : null;
+            actionModeTitle.setTypeface(revHeaderTf != null ? revHeaderTf : AndroidUtilities.bold());
             actionModeTitle.setTextColor(itemsActionModeColor);
             actionModeTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             actionModeTitle.setEllipsizeByGradient(true);
@@ -2255,7 +2256,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             }
             final SimpleTextView view = new SimpleTextView(getContext());
             view.setGravity(Gravity.CENTER);
-            view.setTypeface(AndroidUtilities.bold());
+            android.graphics.Typeface revTitleTf = com.revgram.messenger.RevGramConfig.getUnboundedHeaders() ? com.revgram.messenger.RevGramFonts.unboundedSemiBold() : null;
+            view.setTypeface(revTitleTf != null ? revTitleTf : AndroidUtilities.bold());
             view.setTextSize(17);
             view.setTextColor(titleColor);
             view.setEmojiColor(titleColor);

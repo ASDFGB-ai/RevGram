@@ -147,6 +147,12 @@ public class SimpleTextView extends View implements Drawable.Callback {
     public SimpleTextView(Context context) {
         super(context);
         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        if (com.revgram.messenger.RevGramConfig.getUseRevGramFont()) {
+            Typeface revTf = com.revgram.messenger.RevGramFonts.manropeRegular();
+            if (revTf != null) {
+                textPaint.setTypeface(revTf);
+            }
+        }
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 

@@ -32,6 +32,7 @@ object RevGramIconPack {
             put(R.drawable.input_video, R.drawable.input_video_revgram)
             put(R.drawable.input_smile, R.drawable.input_smile_revgram)
             put(R.drawable.msg_send, R.drawable.msg_send_revgram)
+            put(R.drawable.send_plane_24, R.drawable.msg_send_revgram)
             put(R.drawable.filled_button_reply, R.drawable.msg_reply_revgram)
             put(R.drawable.msg_forward, R.drawable.msg_forward_revgram)
             put(R.drawable.msg_copy, R.drawable.msg_copy_revgram)

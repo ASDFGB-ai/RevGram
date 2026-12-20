@@ -104,6 +104,12 @@ public class TextCheckCell extends FrameLayout {
         textView = new TextView(context);
         ThemeBind.textColor(textView, dialog ? Theme.key_dialogTextBlack : Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (com.revgram.messenger.RevGramConfig.getUseRevGramFont()) {
+            Typeface revTf = com.revgram.messenger.RevGramFonts.manropeRegular();
+            if (revTf != null) {
+                textView.setTypeface(revTf);
+            }
+        }
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);

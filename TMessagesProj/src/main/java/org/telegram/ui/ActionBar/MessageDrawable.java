@@ -591,7 +591,7 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        if (paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+        if (paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0 && !com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
                 background.setBounds(bounds);
@@ -654,6 +654,9 @@ public class MessageDrawable extends Drawable {
             int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
             selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
             canvas.drawPath(path, selectedPaint);
+        }
+        if (paintToUse == null && com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
+            com.revgram.messenger.RevGramPalette.drawBubbleBorder(canvas, path, isOut, alpha);
         }
     }
 

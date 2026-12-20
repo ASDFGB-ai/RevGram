@@ -5528,18 +5528,76 @@ public class Theme {
 
     public static void updateRevGramDialogTypefaces() {
         boolean useMono = com.revgram.messenger.RevGramConfig.getMonoCountersAndTime();
-        android.graphics.Typeface tf = useMono ? com.revgram.messenger.RevGramFonts.jetbrainsMono() : android.graphics.Typeface.DEFAULT;
+        boolean useRevFont = com.revgram.messenger.RevGramConfig.getUseRevGramFont();
+        android.graphics.Typeface monoTf = useMono ? com.revgram.messenger.RevGramFonts.jetbrainsMono() : null;
+        android.graphics.Typeface regularTf = useRevFont ? com.revgram.messenger.RevGramFonts.manropeRegular() : null;
+        android.graphics.Typeface boldTf = useRevFont ? com.revgram.messenger.RevGramFonts.manropeBold() : null;
+        android.graphics.Typeface medTf = useRevFont ? com.revgram.messenger.RevGramFonts.manropeMedium() : null;
+        android.graphics.Typeface baseReg = regularTf != null ? regularTf : android.graphics.Typeface.DEFAULT;
+        android.graphics.Typeface baseBold = boldTf != null ? boldTf : AndroidUtilities.bold();
+        android.graphics.Typeface baseMed = medTf != null ? medTf : AndroidUtilities.bold();
+        android.graphics.Typeface timeTf = monoTf != null ? monoTf : baseReg;
         if (dialogs_timePaint != null) {
-            dialogs_timePaint.setTypeface(tf);
+            dialogs_timePaint.setTypeface(timeTf);
         }
         if (dialogs_timePaintBold != null) {
-            dialogs_timePaintBold.setTypeface(useMono ? tf : AndroidUtilities.bold());
+            dialogs_timePaintBold.setTypeface(monoTf != null ? monoTf : baseBold);
         }
         if (dialogs_timePaintBoldAccent != null) {
-            dialogs_timePaintBoldAccent.setTypeface(useMono ? tf : AndroidUtilities.bold());
+            dialogs_timePaintBoldAccent.setTypeface(monoTf != null ? monoTf : baseBold);
         }
         if (dialogs_countTextPaint != null) {
-            dialogs_countTextPaint.setTypeface(useMono ? tf : AndroidUtilities.bold());
+            dialogs_countTextPaint.setTypeface(monoTf != null ? monoTf : baseBold);
+        }
+        if (dialogs_countTextPaint2 != null) {
+            dialogs_countTextPaint2.setTypeface(monoTf != null ? monoTf : baseBold);
+        }
+        if (dialogs_namePaint != null) {
+            for (int a = 0; a < dialogs_namePaint.length; a++) {
+                if (dialogs_namePaint[a] != null) dialogs_namePaint[a].setTypeface(baseBold);
+            }
+        }
+        if (dialogs_nameEncryptedPaint != null) {
+            for (int a = 0; a < dialogs_nameEncryptedPaint.length; a++) {
+                if (dialogs_nameEncryptedPaint[a] != null) dialogs_nameEncryptedPaint[a].setTypeface(baseBold);
+            }
+        }
+        if (dialogs_messagePaint != null) {
+            for (int a = 0; a < dialogs_messagePaint.length; a++) {
+                if (dialogs_messagePaint[a] != null) dialogs_messagePaint[a].setTypeface(baseReg);
+            }
+        }
+        if (dialogs_messagePrintingPaint != null) {
+            for (int a = 0; a < dialogs_messagePrintingPaint.length; a++) {
+                if (dialogs_messagePrintingPaint[a] != null) dialogs_messagePrintingPaint[a].setTypeface(baseReg);
+            }
+        }
+        if (dialogs_searchNamePaint != null) {
+            dialogs_searchNamePaint.setTypeface(baseBold);
+        }
+        if (dialogs_searchNameEncryptedPaint != null) {
+            dialogs_searchNameEncryptedPaint.setTypeface(baseBold);
+        }
+        if (chat_msgTextPaint != null) {
+            chat_msgTextPaint.setTypeface(baseReg);
+        }
+        if (chat_msgGameTextPaint != null) {
+            chat_msgGameTextPaint.setTypeface(baseReg);
+        }
+        if (chat_namePaint != null) {
+            chat_namePaint.setTypeface(baseMed);
+        }
+        if (chat_forwardNamePaint != null) {
+            chat_forwardNamePaint.setTypeface(baseMed);
+        }
+        if (chat_adminPaint != null) {
+            chat_adminPaint.setTypeface(baseReg);
+        }
+        if (chat_ephemeralPaint != null) {
+            chat_ephemeralPaint.setTypeface(baseReg);
+        }
+        if (chat_timePaint != null) {
+            chat_timePaint.setTypeface(timeTf);
         }
     }
 
@@ -8272,6 +8330,7 @@ public class Theme {
             chat_ephemeralPaint.setTextSize(dp(12));
             float timeDp = 2 * (SharedConfig.fontSize - 16) / 3f + 12;
             chat_timePaint.setTextSize(dp(12));
+            updateRevGramDialogTypefaces();
             chat_gamePaint.setTextSize(dp(13));
             chat_shipmentPaint.setTextSize(dp(13));
             chat_instantViewPaint.setTextSize(dp(13));

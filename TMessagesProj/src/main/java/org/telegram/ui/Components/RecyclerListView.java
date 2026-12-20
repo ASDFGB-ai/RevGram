@@ -3711,6 +3711,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private void drawSectionBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
         drawSectionBackground.run(canvas, rect, topRadius, bottomRadius, alpha);
+        if (com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
+            com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, rect, topRadius, bottomRadius, alpha);
+        }
     }
 
     private boolean hasAbove(View view, int index) {

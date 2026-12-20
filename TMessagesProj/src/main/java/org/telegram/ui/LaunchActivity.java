@@ -9535,6 +9535,22 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     }
 
+    private android.content.res.Resources revGramResources;
+    private android.content.res.Resources revGramResourcesBase;
+
+    @Override
+    public android.content.res.Resources getResources() {
+        android.content.res.Resources base = super.getResources();
+        if (base == null) {
+            return null;
+        }
+        if (revGramResources == null || revGramResourcesBase != base) {
+            revGramResourcesBase = base;
+            revGramResources = new com.revgram.messenger.RevGramResources(base);
+        }
+        return revGramResources;
+    }
+
     private class ActivityContentLayout extends FrameLayout {
         public ActivityContentLayout(@NonNull Context context) {
             super(context);

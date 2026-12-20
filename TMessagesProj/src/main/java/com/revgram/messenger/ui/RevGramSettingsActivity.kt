@@ -159,29 +159,32 @@ class RevGramSettingsActivity : UniversalFragment() {
             Item.UNBOUNDED_HEADERS -> {
                 RevGramConfig.unboundedHeaders = !RevGramConfig.unboundedHeaders
                 listView.adapter.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.RevGramRestartNotice)).show()
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.MONO_COUNTERS -> {
                 RevGramConfig.monoCountersAndTime = !RevGramConfig.monoCountersAndTime
                 Theme.updateRevGramDialogTypefaces()
                 listView.adapter.update(true)
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.CUSTOM_FONT -> {
                 RevGramConfig.useRevGramFont = !RevGramConfig.useRevGramFont
                 RevGramFonts.clearCache()
                 AndroidUtilities.clearTypefaceCache()
                 Theme.updateRevGramDialogTypefaces()
+                Theme.applyChatTheme(true, false)
                 listView.adapter.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.RevGramRestartNotice)).show()
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.PIXEL_BRAND -> {
                 RevGramConfig.usePixelBrand = !RevGramConfig.usePixelBrand
                 listView.adapter.update(true)
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.REVGRAM_ICONS -> {
                 RevGramConfig.useRevGramIcons = !RevGramConfig.useRevGramIcons
                 listView.adapter.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.RevGramRestartNotice)).show()
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.APPLY_OLED -> {
                 if (Theme.applyRevGramOledTheme()) {

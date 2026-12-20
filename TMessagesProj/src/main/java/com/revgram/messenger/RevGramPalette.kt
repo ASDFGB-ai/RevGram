@@ -71,6 +71,10 @@ object RevGramPalette {
         style = Paint.Style.STROKE
         strokeWidth = AndroidUtilities.dpf2(1f)
     }
+    private val bubbleStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = AndroidUtilities.dpf2(1f)
+    }
     private val sectionStrokeRect = RectF()
     private val sectionStrokePath = Path()
     private val sectionStrokeRadii = FloatArray(8)
@@ -134,7 +138,7 @@ object RevGramPalette {
 
     @JvmStatic
     fun drawSectionBorder(canvas: Canvas, rect: RectF, topRadius: Float, bottomRadius: Float, alpha: Float) {
-        val borderColor = if (RevGramConfig.isRevGramLightActive()) LIGHT_BORDER else BORDER
+        val borderColor = if (!org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()) LIGHT_BORDER else BORDER
         val a = (Color.alpha(borderColor) * alpha).toInt().coerceIn(0, 255)
         if (a <= 0) return
         val half = sectionStrokePaint.strokeWidth * 0.5f
@@ -160,6 +164,21 @@ object RevGramPalette {
             sectionStrokePath.addRoundRect(sectionStrokeRect, sectionStrokeRadii, Path.Direction.CW)
             canvas.drawPath(sectionStrokePath, sectionStrokePaint)
         }
+    }
+
+    @JvmStatic
+    fun drawBubbleBorder(canvas: Canvas, path: Path, isOut: Boolean, alpha: Int) {
+        val isDark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()
+        val borderColor = when {
+            isDark && isOut -> BORDER_BUBBLE_OUT
+            isDark -> BORDER_BUBBLE_IN
+            isOut -> LIGHT_BORDER_STRONG
+            else -> LIGHT_BORDER
+        }
+        val a = (Color.alpha(borderColor) * alpha / 255).coerceIn(0, 255)
+        if (a <= 0) return
+        bubbleStrokePaint.color = ColorUtils.setAlphaComponent(borderColor, a)
+        canvas.drawPath(path, bubbleStrokePaint)
     }
 
     @JvmStatic
