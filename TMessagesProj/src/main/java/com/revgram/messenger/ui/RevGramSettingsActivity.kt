@@ -4,6 +4,7 @@
 
 package com.revgram.messenger.ui
 
+import android.content.Context
 import android.view.View
 import com.revgram.messenger.RevGramAppIconManager
 import com.revgram.messenger.RevGramConfig
@@ -18,6 +19,7 @@ import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
+import org.telegram.ui.Components.RecyclerListView
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.Components.UniversalFragment
@@ -64,6 +66,20 @@ class RevGramSettingsActivity : UniversalFragment() {
 
     private var pendingAuthCode: String? = null
     private var privacyStatusText: String? = null
+
+    override fun useSimpleActionBar(): Boolean = true
+
+    override fun createView(context: Context): View {
+        setHasOwnBackground(true)
+        fragmentView = super.createView(context)
+        listView.setSections()
+        listView.setSectionsDrawBackground(true)
+        return fragmentView
+    }
+
+    override fun getListViewForSimpleGlass(): RecyclerListView = listView
+
+    override fun isSupportEdgeToEdge(): Boolean = true
 
     override fun getTitle(): CharSequence = getString(R.string.RevGramSettings)
 

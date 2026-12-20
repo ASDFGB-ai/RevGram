@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="RevGramSettings">RevGram</string>
+    <string name="RevGramSettingsInfo">Themes, icons, ghost mode, history</string>
     <string name="RevGramAppearanceSection">Design &amp; Themes</string>
     <string name="RevGramObsidianBorders">Obsidian 1dp Borders</string>
     <string name="RevGramUnboundedHeaders">Unbounded Display Headers</string>

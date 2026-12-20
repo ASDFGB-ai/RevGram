@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="RevGramSettings">RevGram</string>
+    <string name="RevGramSettingsInfo">Темы, иконки, призрак, история</string>
     <string name="RevGramAppearanceSection">Дизайн и темы</string>
     <string name="RevGramObsidianBorders">Обсидиановые рамки 1dp</string>
     <string name="RevGramUnboundedHeaders">Заголовки Unbounded</string>
