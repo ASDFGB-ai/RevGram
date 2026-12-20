@@ -33,9 +33,9 @@ object RevGramPalette {
     const val SURFACE_2: Int = 0xFF1F1F22.toInt()
     const val SURFACE_GLASS: Int = 0xD608080A.toInt()
 
-    const val BORDER: Int = 0x1AFFFFFF
-    const val BORDER_BUBBLE_IN: Int = 0x22FFFFFF
-    const val BORDER_BUBBLE_OUT: Int = 0x32FFFFFF
+    const val BORDER: Int = 0x48FFFFFF
+    const val BORDER_BUBBLE_IN: Int = 0x42FFFFFF
+    const val BORDER_BUBBLE_OUT: Int = 0x5CFFFFFF
     const val BORDER_DIALOG: Int = 0x26FFFFFF
     const val BORDER_STRONG: Int = 0x30FFFFFF
 
@@ -57,8 +57,8 @@ object RevGramPalette {
     const val LIGHT_BG: Int = 0xFFF2F3F5.toInt()
     const val LIGHT_SURFACE: Int = 0xFFFFFFFF.toInt()
     const val LIGHT_SURFACE_2: Int = 0xFFE7EAEF.toInt()
-    const val LIGHT_BORDER: Int = 0x17000000
-    const val LIGHT_BORDER_STRONG: Int = 0x22000000
+    const val LIGHT_BORDER: Int = 0x33000000
+    const val LIGHT_BORDER_STRONG: Int = 0x48000000
     const val LIGHT_INK: Int = 0xFF0B0B0E.toInt()
     const val LIGHT_INK_2: Int = 0xFF4A4A52.toInt()
     const val LIGHT_INK_MUTED: Int = 0xFF7A7A84.toInt()

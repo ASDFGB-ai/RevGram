@@ -66,6 +66,8 @@ class RevGramSettingsActivity : UniversalFragment() {
 
     private var pendingAuthCode: String? = null
     private var privacyStatusText: String? = null
+    private var savedScrollIndex = -1
+    private var savedScrollOffset = 0
 
     override fun useSimpleActionBar(): Boolean = true
 
@@ -74,7 +76,28 @@ class RevGramSettingsActivity : UniversalFragment() {
         fragmentView = super.createView(context)
         listView.setSections()
         listView.setSectionsDrawBackground(true)
+        if (savedScrollIndex >= 0) {
+            val idx = savedScrollIndex
+            val off = savedScrollOffset
+            savedScrollIndex = -1
+            listView.post {
+                listView?.layoutManager?.scrollToPositionWithOffset(idx, off)
+            }
+        }
         return fragmentView
+    }
+
+    private fun rebuildLive() {
+        val rv = listView
+        if (rv != null && rv.childCount > 0) {
+            val first = rv.getChildAt(0)
+            val pos = rv.getChildAdapterPosition(first)
+            if (pos >= 0) {
+                savedScrollIndex = pos
+                savedScrollOffset = first.top - rv.paddingTop
+            }
+        }
+        parentLayout?.rebuildAllFragmentViews(true, true)
     }
 
     override fun getListViewForSimpleGlass(): RecyclerListView = listView
@@ -151,21 +174,18 @@ class RevGramSettingsActivity : UniversalFragment() {
         when (Item.entries[item.id - 1]) {
             Item.OBSIDIAN_BORDERS -> {
                 RevGramConfig.obsidianBorders = !RevGramConfig.obsidianBorders
-                listView.adapter.update(true)
                 NotificationCenter.getGlobalInstance()
                     .postNotificationName(NotificationCenter.didSetNewTheme, Theme.isCurrentThemeNight())
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.UNBOUNDED_HEADERS -> {
                 RevGramConfig.unboundedHeaders = !RevGramConfig.unboundedHeaders
-                listView.adapter.update(true)
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.MONO_COUNTERS -> {
                 RevGramConfig.monoCountersAndTime = !RevGramConfig.monoCountersAndTime
                 Theme.updateRevGramDialogTypefaces()
-                listView.adapter.update(true)
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.CUSTOM_FONT -> {
                 RevGramConfig.useRevGramFont = !RevGramConfig.useRevGramFont
@@ -173,30 +193,33 @@ class RevGramSettingsActivity : UniversalFragment() {
                 AndroidUtilities.clearTypefaceCache()
                 Theme.updateRevGramDialogTypefaces()
                 Theme.applyChatTheme(true, false)
-                listView.adapter.update(true)
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.PIXEL_BRAND -> {
                 RevGramConfig.usePixelBrand = !RevGramConfig.usePixelBrand
-                listView.adapter.update(true)
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.REVGRAM_ICONS -> {
                 RevGramConfig.useRevGramIcons = !RevGramConfig.useRevGramIcons
-                listView.adapter.update(true)
-                parentLayout?.rebuildAllFragmentViews(false, false)
+                rebuildLive()
             }
             Item.APPLY_OLED -> {
                 if (Theme.applyRevGramOledTheme()) {
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false)
-                    parentLayout?.rebuildAllFragmentViews(false, false)
+                    Theme.applyCommonTheme()
+                    Theme.applyDialogsTheme()
+                    Theme.applyChatTheme(false, true)
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, Theme.isCurrentThemeNight())
+                    rebuildLive()
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(R.string.RevGramThemeApplied)).show()
                 }
             }
             Item.APPLY_LIGHT -> {
                 if (Theme.applyRevGramLightTheme()) {
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false)
-                    parentLayout?.rebuildAllFragmentViews(false, false)
+                    Theme.applyCommonTheme()
+                    Theme.applyDialogsTheme()
+                    Theme.applyChatTheme(false, true)
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, Theme.isCurrentThemeNight())
+                    rebuildLive()
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(R.string.RevGramLightThemeApplied)).show()
                 }
             }
@@ -263,12 +286,11 @@ class RevGramSettingsActivity : UniversalFragment() {
             Item.PRIVACY_SERVER -> handlePrivacyServerClick()
             Item.HIDE_STORIES -> {
                 RevGramConfig.hideStories = !RevGramConfig.hideStories
-                listView.adapter.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.RevGramRestartNotice)).show()
+                rebuildLive()
             }
             Item.HIDE_PHONE -> {
                 RevGramConfig.hidePhoneNumber = !RevGramConfig.hidePhoneNumber
-                listView.adapter.update(true)
+                rebuildLive()
             }
             Item.DISABLE_ROUNDING -> {
                 RevGramConfig.disableNumberRounding = !RevGramConfig.disableNumberRounding
@@ -276,8 +298,7 @@ class RevGramSettingsActivity : UniversalFragment() {
             }
             Item.CENTER_TITLE -> {
                 RevGramConfig.centerActionBarTitle = !RevGramConfig.centerActionBarTitle
-                listView.adapter.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.RevGramRestartNotice)).show()
+                rebuildLive()
             }
             Item.CONFIRM_CALLS -> {
                 RevGramConfig.confirmCalls = !RevGramConfig.confirmCalls

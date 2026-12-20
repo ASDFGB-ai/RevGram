@@ -33,6 +33,17 @@ object RevGramIconPack {
             put(R.drawable.input_smile, R.drawable.input_smile_revgram)
             put(R.drawable.msg_send, R.drawable.msg_send_revgram)
             put(R.drawable.send_plane_24, R.drawable.msg_send_revgram)
+            put(R.drawable.send_outline, R.drawable.msg_send_revgram)
+            put(R.drawable.msg_input_attach2, R.drawable.input_attach_revgram)
+            put(R.drawable.settings_account, R.drawable.msg_openprofile_revgram)
+            put(R.drawable.settings_chat, R.drawable.msg_theme_revgram)
+            put(R.drawable.settings_privacy, R.drawable.msg_secret_revgram)
+            put(R.drawable.settings_sounds, R.drawable.msg_notifications_revgram)
+            put(R.drawable.settings_data, R.drawable.msg_data_revgram)
+            put(R.drawable.settings_folders, R.drawable.msg_folders_revgram)
+            put(R.drawable.settings_devices, R.drawable.msg_qrcode_revgram)
+            put(R.drawable.settings_language, R.drawable.msg_language_revgram)
+            put(R.drawable.settings_features, R.drawable.msg_settings_revgram)
             put(R.drawable.filled_button_reply, R.drawable.msg_reply_revgram)
             put(R.drawable.msg_forward, R.drawable.msg_forward_revgram)
             put(R.drawable.msg_copy, R.drawable.msg_copy_revgram)
@@ -69,18 +80,18 @@ class RevGramResources(private val base: Resources) : Resources(
     base.configuration
 ) {
     override fun getDrawable(id: Int): Drawable {
-        return super.getDrawable(RevGramIconPack.resolve(id))
+        return base.getDrawable(RevGramIconPack.resolve(id))
     }
 
     override fun getDrawable(id: Int, theme: Theme?): Drawable {
-        return super.getDrawable(RevGramIconPack.resolve(id), theme)
+        return base.getDrawable(RevGramIconPack.resolve(id), theme)
     }
 
     override fun getDrawableForDensity(id: Int, density: Int): Drawable? {
-        return super.getDrawableForDensity(RevGramIconPack.resolve(id), density)
+        return base.getDrawableForDensity(RevGramIconPack.resolve(id), density)
     }
 
     override fun getDrawableForDensity(id: Int, density: Int, theme: Theme?): Drawable? {
-        return super.getDrawableForDensity(RevGramIconPack.resolve(id), density, theme)
+        return base.getDrawableForDensity(RevGramIconPack.resolve(id), density, theme)
     }
 }

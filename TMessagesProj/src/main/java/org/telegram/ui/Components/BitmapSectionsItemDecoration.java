@@ -558,6 +558,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             final boolean topRounded = !hasAbove && !isSectionPosition(fromPosition - 1) && !RecyclerListView.hasSectionContentAboveTop(from);
             final boolean bottomRounded = !hasBelow && !isSectionPosition(toPosition + 1);
             drawSectionBackground.run(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+            if (com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
+                com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+            }
             return;
         }
         drawSectionRect(canvas, backgroundRect, from.getAlpha());
@@ -699,11 +702,76 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             drawStableCorners(canvas);
         }
         drawForcedSectionsCorners(canvas);
+        if (com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
+            drawRevGramSectionBorders(canvas);
+        }
         if (collectingCornerVertices) {
             collectingCornerVertices = false;
             flushCornerVertices(canvas);
         }
         if (saveCount >= 0) canvas.restoreToCount(saveCount);
+    }
+
+    private void drawRevGramSectionBorders(Canvas canvas) {
+        if (parent.isAnimating()) {
+            final float left = parent.getPaddingLeft() + padding;
+            final float right = parent.getWidth() - parent.getPaddingRight() - padding;
+            for (int i = 0; i < animatedGroupsCount; i += 4) {
+                final float from = animatedGroups[i];
+                final float to = animatedGroups[i + 1];
+                final float topR = isTopWithContentAbove(from) ? 0.0f : radius * Math.min(1.0f, animatedGroups[i + 2]);
+                final float botR = radius * Math.min(1.0f, animatedGroups[i + 3]);
+                if (to > from) {
+                    backgroundRect.set(left, from, right, to);
+                    com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topR, botR, 1.0f);
+                }
+            }
+            return;
+        }
+        int startIndex = -1, previousIndex = -1;
+        View start = null, previous = null;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            final View child = parent.getChildAt(i);
+            final RecyclerView.ViewHolder holder = parent.getChildViewHolder(child);
+            if (child == parent.getEmptyView() || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0.0f ||
+                    (holder != null && holder.isRemoved()) ||
+                    !isSectionItem(child) || parent.isInsideForcedSection(parent.getChildAdapterPosition(child))) {
+                drawRevGramBorderGroup(canvas, start, previous, hasAbove(start, startIndex), hasBelow(previous, previousIndex));
+                startIndex = previousIndex = -1;
+                start = previous = null;
+                continue;
+            }
+            if (start != null && Math.abs(previous.getAlpha() - child.getAlpha()) > 0.1f) {
+                drawRevGramBorderGroup(canvas, start, previous, hasAbove(start, startIndex), hasBelow(previous, previousIndex));
+                startIndex = -1;
+                start = null;
+            }
+            if (start == null) {
+                startIndex = i;
+                start = child;
+            }
+            previousIndex = i;
+            previous = child;
+        }
+        drawRevGramBorderGroup(canvas, start, previous, hasAbove(start, startIndex), hasBelow(previous, previousIndex));
+    }
+
+    private void drawRevGramBorderGroup(Canvas canvas, View from, View to, boolean hasAbove, boolean hasBelow) {
+        if (from == null || to == null) return;
+        float bottomMargin = 0.0f;
+        if (to instanceof JoinToSendSettingsView) bottomMargin = ((JoinToSendSettingsView) to).getBottomInfoMargin();
+        backgroundRect.set(
+                from.getLeft(),
+                Math.max(parent.applyPaddingToSections ? parent.getPaddingTop() : -radius - parent.getSectionsOverscanTop(), RecyclerListView.top(from) - (hasAbove ? radius : 0.0f)),
+                from.getRight(),
+                Math.min(parent.getHeight() - (parent.applyPaddingToSections ? parent.getPaddingBottom() : -radius), RecyclerListView.bottom(to) + (hasBelow ? radius : 0.0f) - bottomMargin)
+        );
+        if (backgroundRect.bottom < backgroundRect.top) return;
+        final int fromPosition = parent.getChildAdapterPosition(from);
+        final int toPosition = parent.getChildAdapterPosition(to);
+        final boolean topRounded = !hasAbove && !isSectionPosition(fromPosition - 1) && !RecyclerListView.hasSectionContentAboveTop(from);
+        final boolean bottomRounded = !hasBelow && !isSectionPosition(toPosition + 1);
+        com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
     }
 
     /**
