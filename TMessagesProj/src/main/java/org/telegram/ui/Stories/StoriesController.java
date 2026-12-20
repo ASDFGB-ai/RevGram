@@ -248,6 +248,9 @@ public class StoriesController {
     }
 
     public boolean hasStories(long dialogId) {
+        if (com.revgram.messenger.RevGramConfig.getHideStories()) {
+            return false;
+        }
         if (dialogId == 0) {
             return false;
         }
@@ -281,6 +284,9 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
+        if (com.revgram.messenger.RevGramConfig.getHideStories()) {
+            return false;
+        }
         return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
     }
 
@@ -1794,6 +1800,9 @@ public class StoriesController {
     }
 
     public boolean hasHiddenStories() {
+        if (com.revgram.messenger.RevGramConfig.getHideStories()) {
+            return false;
+        }
         return !hiddenListStories.isEmpty();
     }
 
@@ -4323,6 +4332,9 @@ public class StoriesController {
     }
 
     public boolean hasOnlySelfStories() {
+        if (com.revgram.messenger.RevGramConfig.getHideStories()) {
+            return false;
+        }
         return hasSelfStories() && (getDialogListStories().isEmpty() || (getDialogListStories().size() == 1 && DialogObject.getPeerDialogId(getDialogListStories().get(0).peer) == UserConfig.getInstance(currentAccount).clientUserId));
     }
 

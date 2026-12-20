@@ -2829,6 +2829,9 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     }
 
     public void showCamera() {
+        if (com.revgram.messenger.RevGramConfig.getDisableCameraInAttach()) {
+            return;
+        }
         if (parentAlert.paused || !mediaEnabled || !CameraView.isCameraAllowed()) {
             return;
         }

@@ -286,6 +286,7 @@ class RevGramSettingsActivity : UniversalFragment() {
             Item.PRIVACY_SERVER -> handlePrivacyServerClick()
             Item.HIDE_STORIES -> {
                 RevGramConfig.hideStories = !RevGramConfig.hideStories
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesUpdated)
                 rebuildLive()
             }
             Item.HIDE_PHONE -> {

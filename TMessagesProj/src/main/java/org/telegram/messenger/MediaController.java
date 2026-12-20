@@ -2040,6 +2040,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private boolean isNearToSensor(float value) {
+        if (com.revgram.messenger.RevGramConfig.getDisableProximityEvents()) {
+            return false;
+        }
         return value < 5.0f && value != proximitySensor.getMaximumRange();
     }
 
