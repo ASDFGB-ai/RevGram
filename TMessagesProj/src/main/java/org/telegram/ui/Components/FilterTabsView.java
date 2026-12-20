@@ -140,7 +140,7 @@ public class FilterTabsView extends FrameLayout {
             int width = titleWidth = (int) Math.ceil(HintView2.measureCorrectly(title, textPaint));
             int c;
             if (store) {
-                c = delegate.getTabCounter(id);
+                c = com.revgram.messenger.RevGramConfig.getFolderCounterMode() == com.revgram.messenger.RevGramConfig.FOLDER_COUNTER_OFF ? 0 : delegate.getTabCounter(id);
                 if (c < 0) {
                     c = 0;
                 }

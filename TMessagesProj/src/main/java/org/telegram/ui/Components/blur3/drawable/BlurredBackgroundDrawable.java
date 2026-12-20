@@ -373,6 +373,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private boolean evenRim;
+    private int lastRevGlassStroke = -1;
 
     /** The stroke colors as an even stroke along the whole edge, not the crescents (a hint: its arrow has no top). */
     public BlurredBackgroundDrawable setEvenRim(boolean evenRim) {
@@ -385,10 +386,23 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private GlassRim getRim() {
+        final int revStroke = com.revgram.messenger.RevGramConfig.getGlassStrokeMode();
+        if (revStroke == com.revgram.messenger.RevGramConfig.GLASS_STROKE_THIN) {
+            if (rimFromColors == null || lastRevGlassStroke != revStroke) {
+                lastRevGlassStroke = revStroke;
+                final int thinColor = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark() ? 0x44FFFFFF : 0x2E000000;
+                rimFromColors = GlassRim.evenOf(
+                    org.telegram.messenger.AndroidUtilities.dpf2(1f), thinColor,
+                    org.telegram.messenger.AndroidUtilities.dpf2(1f), thinColor,
+                    0, 0);
+            }
+            return rimFromColors;
+        }
         if (rim != null) {
             return rim;
         }
-        if (rimFromColors == null) {
+        if (rimFromColors == null || lastRevGlassStroke != revStroke) {
+            lastRevGlassStroke = revStroke;
             rimFromColors = evenRim
                 ? GlassRim.evenOf(
                     boundProps.strokeWidthTop, strokeColorTop,
@@ -403,6 +417,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private void drawRim(Canvas canvas, float alpha) {
+        if (com.revgram.messenger.RevGramConfig.getGlassStrokeMode() == com.revgram.messenger.RevGramConfig.GLASS_STROKE_OFF) {
+            return;
+        }
         final Rect r = boundProps.boundsWithPadding;
         if (boundProps.hasArrow()) {
             rimRenderer.drawPath(canvas, boundProps.path, boundProps.shapeKey, r.left, r.top, r.right, r.bottom, getRim(), alpha);

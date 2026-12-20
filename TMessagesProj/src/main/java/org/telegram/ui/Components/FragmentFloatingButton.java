@@ -71,7 +71,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
-            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
+            themedSquircle = com.revgram.messenger.RevGramConfig.getSquircleFab();
+            applyFabOutline(themedSquircle);
             setTranslationZ(dpf2(0.5f));
         }
 
@@ -152,6 +153,20 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private int themedIconColor;
     private boolean themedIconColorSet;
     private int themedBackgroundColor, themedBackgroundPressedColor;
+    private boolean themedSquircle;
+
+    private void applyFabOutline(boolean squircle) {
+        if (squircle) {
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(16));
+                }
+            });
+        } else {
+            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
+        }
+    }
 
     @Override
     public void updateColors() {
@@ -199,7 +214,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
             final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
             final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
-            if (recolorBackground) {
+            final boolean squircle = com.revgram.messenger.RevGramConfig.getSquircleFab();
+            if (recolorBackground && squircle == themedSquircle) {
                 if (color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
                     themedBackgroundColor = color;
                     themedBackgroundPressedColor = pressedColor;
@@ -208,9 +224,13 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                     themedBackground.invalidateSelf();
                 }
             } else {
+                themedSquircle = squircle;
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
+                applyFabOutline(squircle);
+                setBackground(themedBackground = squircle
+                    ? Theme.createSimpleSelectorRoundRectDrawable(dp(16), color, pressedColor)
+                    : Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
             }
         }
     }

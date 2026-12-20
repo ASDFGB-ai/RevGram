@@ -664,12 +664,15 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
     private void checkSnowflake(Canvas canvas) {
-        if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+        final boolean forceSnow = com.revgram.messenger.RevGramConfig.getForceSnow();
+        if (backgroundView != null && (forceSnow || Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND))) {
             if (snowflakesEffect == null) {
                 snowflakesEffect = new SnowflakesEffect(1);
                 snowflakesEffect.setForcedColor(0xFFFFFFFF);
             }
             snowflakesEffect.onDraw(backgroundView, canvas);
+        } else if (!forceSnow && !Theme.canStartHolidayAnimation() && snowflakesEffect != null) {
+            snowflakesEffect = null;
         }
     }
 

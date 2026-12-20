@@ -540,6 +540,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     public ImageReceiver avatarImage = new ImageReceiver(this);
     private PhotoBubbleClip bubbleClip;
     private AvatarDrawable avatarDrawable = new AvatarDrawable();
+    private ImageReceiver senderAvatarImage;
+    private AvatarDrawable senderAvatarDrawable;
+    private boolean drawSenderAvatar;
+    private int senderAvatarLeft;
+    private int senderAvatarTop;
     private boolean animatingArchiveAvatar;
     private float animatingArchiveAvatarProgress;
     private BounceInterpolator interpolator = new BounceInterpolator();
@@ -742,6 +747,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
     }
 
+    private int getRevGramAvatarRadius(int defaultRadiusDp) {
+        int corners = com.revgram.messenger.RevGramConfig.getAvatarCorners();
+        return dp(corners < 28 ? corners : defaultRadiusDp);
+    }
+
     public DialogCell(DialogsActivity fragment, Context context, boolean needCheck, boolean forceThreeLines) {
         this(fragment, context, needCheck, forceThreeLines, UserConfig.selectedAccount, null);
     }
@@ -756,7 +766,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         Theme.createDialogsResources(context);
         drawMonoforumAvatar = false;
         drawCommunityAvatar = false;
-        avatarImage.setRoundRadius(dp(26));
+        int initAvatarRadius = getRevGramAvatarRadius(26);
+        avatarImage.setRoundRadius(initAvatarRadius);
+        avatarDrawable.setRoundRadius(initAvatarRadius);
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i] = new ImageReceiver(this);
             thumbImage[i].ignoreNotifications = true;
@@ -974,6 +986,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         attachedToWindow = false;
         reorderIconProgress = getIsPinned() && drawReorder ? 1.0f : 0.0f;
         avatarImage.onDetachedFromWindow();
+        if (senderAvatarImage != null) {
+            senderAvatarImage.onDetachedFromWindow();
+        }
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i].onDetachedFromWindow();
         }
@@ -1005,6 +1020,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         avatarImage.onAttachedToWindow();
+        if (senderAvatarImage != null) {
+            senderAvatarImage.onAttachedToWindow();
+        }
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i].onAttachedToWindow();
         }
@@ -1068,7 +1086,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         int height;
         if (isForumCell() && !isTransitionSupport && !collapsed) {
             height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91);
-            if (useSeparator) {
+            if (useSeparator && com.revgram.messenger.RevGramConfig.getDividerType() != com.revgram.messenger.RevGramConfig.DIVIDER_NONE) {
                 height += 1;
             }
             if (hasTags()) {
@@ -2748,6 +2766,47 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
         }
         messageWidth = Math.max(dp(12), messageWidth);
+        drawSenderAvatar = false;
+        final boolean canDrawRevSenderAvatar = com.revgram.messenger.RevGramConfig.getShowSenderAvatars()
+                && !LocaleController.isRTL
+                && chat != null
+                && (!ChatObject.isChannel(chat) || chat.megagroup)
+                && !isTopic
+                && !isFolderCell()
+                && message != null
+                && message.messageOwner.action == null
+                && draftMessage == null
+                && !useFromUserAsAvatar
+                && !isForumCell()
+                && (useForceThreeLines || SharedConfig.useThreeLinesLayout || !TextUtils.isEmpty(messageString));
+        org.telegram.tgnet.TLObject revSenderObj = null;
+        if (canDrawRevSenderAvatar) {
+            long sFromId = message.getFromChatId();
+            if (DialogObject.isUserDialog(sFromId)) {
+                revSenderObj = MessagesController.getInstance(currentAccount).getUser(sFromId);
+            } else {
+                revSenderObj = MessagesController.getInstance(currentAccount).getChat(-sFromId);
+            }
+            if (revSenderObj != null) {
+                if (senderAvatarImage == null) {
+                    senderAvatarImage = new ImageReceiver(this);
+                    if (attachedToWindow) {
+                        senderAvatarImage.onAttachedToWindow();
+                    }
+                    senderAvatarDrawable = new AvatarDrawable();
+                }
+                senderAvatarDrawable.setInfo(currentAccount, revSenderObj);
+                int miniR = dp(Math.round(com.revgram.messenger.RevGramConfig.getAvatarCorners() * 16f / 56f));
+                senderAvatarDrawable.setRoundRadius(miniR);
+                senderAvatarImage.setRoundRadius(miniR);
+                senderAvatarImage.setForUserOrChat(revSenderObj, senderAvatarDrawable);
+                drawSenderAvatar = true;
+            }
+        }
+        int revSenderNameShift = 0;
+        if (drawSenderAvatar && (useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags() && messageNameString != null) {
+            revSenderNameShift = dp(20);
+        }
         buttonTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 58 : 62);
         if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
             buttonTop -= dp(isForumCell() ? 10 : 12);
@@ -2765,7 +2824,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         messageNameString = s;
                     }
                 }
-                messageNameLayout = StaticLayoutEx.createStaticLayout(messageNameString, Theme.dialogs_messageNamePaint, messageWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0, false, TextUtils.TruncateAt.END, messageWidth, 1);
+                int nameAvailWidth = Math.max(dp(12), messageWidth - revSenderNameShift);
+                messageNameLayout = StaticLayoutEx.createStaticLayout(messageNameString, Theme.dialogs_messageNamePaint, nameAvailWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0, false, TextUtils.TruncateAt.END, nameAvailWidth, 1);
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -2789,6 +2849,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         if (twoLinesForName) {
             messageTop += dp(20);
+        }
+        if (drawSenderAvatar) {
+            if (revSenderNameShift > 0) {
+                senderAvatarLeft = messageNameLeft;
+                senderAvatarTop = messageNameTop + dp(1);
+                messageNameLeft += revSenderNameShift;
+            } else {
+                senderAvatarLeft = messageLeft;
+                senderAvatarTop = messageTop + dp(1);
+                messageLeft += dp(20);
+                messageWidth = Math.max(dp(12), messageWidth - dp(20));
+            }
         }
         animatedEmojiStack2 = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, this, animatedEmojiStack2, messageNameLayout);
 
@@ -3326,7 +3398,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             drawMonoforumAvatar = false;
             drawCommunityAvatar = false;
-            avatarImage.setRoundRadius(dp(26));
+            int customAvatarRadius = getRevGramAvatarRadius(26);
+            avatarImage.setRoundRadius(customAvatarRadius);
+            avatarDrawable.setRoundRadius(customAvatarRadius);
             drawUnmute = false;
         } else {
             int oldUnreadCount = unreadCount;
@@ -3775,13 +3849,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarRadius = 1;
             } else if (drawCommunityAvatar) {
                 avatarRadius = dp(12);
-            } else if (chat != null && chat.forum && currentDialogFolderId == 0 && !useFromUserAsAvatar || !isSavedDialog && user != null && user.self && MessagesController.getInstance(currentAccount).savedViewAsChats) {
+            } else if (!com.revgram.messenger.RevGramConfig.getSingleCornerRadius() && (chat != null && chat.forum && currentDialogFolderId == 0 && !useFromUserAsAvatar || !isSavedDialog && user != null && user.self && MessagesController.getInstance(currentAccount).savedViewAsChats)) {
                 avatarRadius = dp(16);
             } else {
-                avatarRadius = dp(28);
+                avatarRadius = dp(com.revgram.messenger.RevGramConfig.getAvatarCorners());
             }
 
             avatarImage.setRoundRadius(avatarRadius);
+            avatarDrawable.setRoundRadius(drawMonoforumAvatar ? -1 : avatarRadius);
         }
         if (!isTopic && (getMeasuredWidth() != 0 || getMeasuredHeight() != 0)) {
             rebuildLayout = true;
@@ -4279,6 +4354,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         timeTop + (timeLayout.getHeight() - Theme.dialogs_lock2Drawable.getIntrinsicHeight()) / 2 + Theme.dialogs_lock2Drawable.getIntrinsicHeight()
                 );
                 Theme.dialogs_lock2Drawable.draw(canvas);
+            }
+
+            if (drawSenderAvatar && senderAvatarImage != null) {
+                senderAvatarImage.setImageCoords(senderAvatarLeft, senderAvatarTop, dp(16), dp(16));
+                senderAvatarImage.draw(canvas);
             }
 
             if (messageNameLayout != null && !isForumCell()) {
@@ -4892,9 +4972,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator) {
+        if (useSeparator && com.revgram.messenger.RevGramConfig.getDividerType() != com.revgram.messenger.RevGramConfig.DIVIDER_NONE) {
             int left;
-            if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
+            if (com.revgram.messenger.RevGramConfig.getDividerType() == com.revgram.messenger.RevGramConfig.DIVIDER_FULL || fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;
             } else {
                 left = dp(messagePaddingStart);

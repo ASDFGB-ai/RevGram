@@ -559,7 +559,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             final boolean bottomRounded = !hasBelow && !isSectionPosition(toPosition + 1);
             drawSectionBackground.run(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
             if (com.revgram.messenger.RevGramConfig.getObsidianBorders()) {
-                com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+                if (radius > 0.0f) {
+            com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+        }
             }
             return;
         }
@@ -721,7 +723,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
                 final float to = animatedGroups[i + 1];
                 final float topR = isTopWithContentAbove(from) ? 0.0f : radius * Math.min(1.0f, animatedGroups[i + 2]);
                 final float botR = radius * Math.min(1.0f, animatedGroups[i + 3]);
-                if (to > from) {
+                if (to > from && radius > 0.0f) {
                     backgroundRect.set(left, from, right, to);
                     com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topR, botR, 1.0f);
                 }
@@ -771,7 +773,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         final int toPosition = parent.getChildAdapterPosition(to);
         final boolean topRounded = !hasAbove && !isSectionPosition(fromPosition - 1) && !RecyclerListView.hasSectionContentAboveTop(from);
         final boolean bottomRounded = !hasBelow && !isSectionPosition(toPosition + 1);
-        com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+        if (radius > 0.0f) {
+            com.revgram.messenger.RevGramPalette.drawSectionBorder(canvas, backgroundRect, topRounded ? radius : 0.0f, bottomRounded ? radius : 0.0f, from.getAlpha());
+        }
     }
 
     /**

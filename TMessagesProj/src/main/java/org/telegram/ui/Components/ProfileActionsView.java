@@ -469,7 +469,7 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return dp(16);
+        return dp(com.revgram.messenger.RevGramConfig.isMd3ProfileButtons() ? 24 : 12);
     }
 
     private Action hit = null;

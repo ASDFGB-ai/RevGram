@@ -468,6 +468,38 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
+
+        if (!twoSided && com.revgram.messenger.RevGramConfig.isMd3Sliders()) {
+            float activeHalfH = AndroidUtilities.dpf2(4f);
+            float inactiveHalfH = AndroidUtilities.dpf2(2.5f);
+            float cx = left + thumbX;
+            float gap = AndroidUtilities.dpf2(5f);
+            float tw = AndroidUtilities.dpf2(3.5f);
+            float th = AndroidUtilities.dpf2(pressed ? 24f : 20f);
+            float activeEnd = Math.min(right, cx - gap);
+            if (activeEnd > left + AndroidUtilities.dpf2(1f)) {
+                rect.set(left, centerY - activeHalfH, activeEnd, centerY + activeHalfH);
+                canvas.drawRoundRect(rect, activeHalfH, activeHalfH, outerPaint1);
+            }
+            float inactiveStart = Math.max(left, cx + gap);
+            if (right > inactiveStart + AndroidUtilities.dpf2(1f)) {
+                rect.set(inactiveStart, centerY - inactiveHalfH, right, centerY + inactiveHalfH);
+                canvas.drawRoundRect(rect, inactiveHalfH, inactiveHalfH, innerPaint1);
+            }
+            rect.set(cx - tw * 0.5f, centerY - th * 0.5f, cx + tw * 0.5f, centerY + th * 0.5f);
+            canvas.drawRoundRect(rect, tw * 0.5f, tw * 0.5f, outerPaint1);
+            if (hoverDrawable != null) {
+                int dx = (int) cx - AndroidUtilities.dp(16);
+                int dy = (int) centerY - AndroidUtilities.dp(16);
+                hoverDrawable.setBounds(dx, dy, dx + AndroidUtilities.dp(32), dy + AndroidUtilities.dp(32));
+                hoverDrawable.draw(canvas);
+            }
+            if (pressed) {
+                invalidate();
+            }
+            return;
+        }
+
         float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
 
         rect.set(left, top, right, bottom);

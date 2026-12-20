@@ -1736,7 +1736,18 @@ public class SharedConfig {
     }
 
     public static boolean chatBlurEnabled() {
+        if (com.revgram.messenger.RevGramConfig.getForceBlur()) {
+            return LiteMode.isBlurSupported();
+        }
         return canBlurChat() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
+    }
+
+    public static void setUseSystemEmoji(boolean value) {
+        if (useSystemEmoji == value) {
+            return;
+        }
+        useSystemEmoji = value;
+        MessagesController.getGlobalMainSettings().edit().putBoolean("useSystemEmoji", value).apply();
     }
 
     public static class BackgroundActivityPrefs {

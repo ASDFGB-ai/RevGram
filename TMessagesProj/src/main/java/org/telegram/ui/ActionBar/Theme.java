@@ -4296,7 +4296,7 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation;
+        return com.revgram.messenger.RevGramConfig.getForceSnow() || canStartHolidayAnimation;
     }
 
     public static int getEventType() {
@@ -7648,7 +7648,7 @@ public class Theme {
         if (dividerPaint == null) {
             return;
         }
-        dividerPaint.setColor(getColor(key_divider));
+        dividerPaint.setColor(com.revgram.messenger.RevGramConfig.getDividerType() == com.revgram.messenger.RevGramConfig.DIVIDER_NONE ? Color.TRANSPARENT : getColor(key_divider));
         linkSelectionPaint.setColor(getColor(key_windowBackgroundWhiteLinkSelection));
 
         for (int a = 0; a < avatarDrawables.length; a++) {

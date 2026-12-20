@@ -71,7 +71,7 @@ public class RadialProgressView extends View implements Theme.Colorable {
         progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         progressPaint.setStyle(Paint.Style.STROKE);
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
-        progressPaint.setStrokeWidth(AndroidUtilities.dp(3));
+        progressPaint.setStrokeWidth(AndroidUtilities.dp(com.revgram.messenger.RevGramConfig.isMd3Loaders() ? 3.6f : 3f));
         progressPaint.setColor(progressColor);
         themedProgressColor = progressColor;
     }
@@ -250,7 +250,9 @@ public class RadialProgressView extends View implements Theme.Colorable {
     }
 
     public void setStrokeWidth(float value) {
-        progressPaint.setStrokeWidth(AndroidUtilities.dp(value));
+        float finalW = com.revgram.messenger.RevGramConfig.isMd3Loaders() ? Math.min(value * 1.25f, 4.5f) : value;
+        progressPaint.setStrokeCap(Paint.Cap.ROUND);
+        progressPaint.setStrokeWidth(AndroidUtilities.dp(finalW));
     }
 
     public void setProgressColor(int color) {

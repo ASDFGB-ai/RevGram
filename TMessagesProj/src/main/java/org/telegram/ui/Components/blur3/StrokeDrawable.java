@@ -51,6 +51,7 @@ public class StrokeDrawable extends Drawable {
 
     // not a view: nothing dispatches updateColors() for every owner on theme switches, so draw() refreshes once per theme update
     private int themeGeneration = org.telegram.ui.ActionBar.ThemeBind.generation();
+    private int lastRevGlassStroke = -1;
 
     public void updateColors() {
         themeGeneration = org.telegram.ui.ActionBar.ThemeBind.generation();
@@ -58,7 +59,14 @@ public class StrokeDrawable extends Drawable {
 
         strokeColorTop = Theme.multAlpha(colorProvider.getStrokeColorTop(), alpha);
         strokeColorBottom = Theme.multAlpha(colorProvider.getStrokeColorBottom(), alpha);
-        rim = GlassRim.of(GlassRim.LIGHT_TOP, dpf2(1), strokeColorTop, dpf2(2 / 3f), strokeColorBottom, 0, 0);
+        final int revStroke = com.revgram.messenger.RevGramConfig.getGlassStrokeMode();
+        lastRevGlassStroke = revStroke;
+        if (revStroke == com.revgram.messenger.RevGramConfig.GLASS_STROKE_THIN) {
+            final int thinColor = Theme.multAlpha(Theme.isCurrentThemeDark() ? 0x48FFFFFF : 0x30000000, alpha);
+            rim = GlassRim.evenOf(dpf2(1f), thinColor, dpf2(1f), thinColor, 0, 0);
+        } else {
+            rim = GlassRim.of(GlassRim.LIGHT_TOP, dpf2(1), strokeColorTop, dpf2(2 / 3f), strokeColorBottom, 0, 0);
+        }
     }
 
     public boolean nonRound;
@@ -66,12 +74,16 @@ public class StrokeDrawable extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        if (themeGeneration != org.telegram.ui.ActionBar.ThemeBind.generation()) {
+        final int revStroke = com.revgram.messenger.RevGramConfig.getGlassStrokeMode();
+        if (themeGeneration != org.telegram.ui.ActionBar.ThemeBind.generation() || lastRevGlassStroke != revStroke) {
             try {
                 updateColors();
             } catch (Exception e) {
                 org.telegram.messenger.FileLog.e(e);
             }
+        }
+        if (revStroke == com.revgram.messenger.RevGramConfig.GLASS_STROKE_OFF) {
+            return;
         }
         final float cx = getBounds().centerX();
         final float cy = getBounds().centerY();

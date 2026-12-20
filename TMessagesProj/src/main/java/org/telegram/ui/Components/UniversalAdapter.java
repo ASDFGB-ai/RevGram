@@ -618,6 +618,14 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             UItem.UItemFactory<?> factory = UItem.findFactory(viewType);
             return factory != null && factory.isShadow();
         }
+        if (com.revgram.messenger.RevGramConfig.getSeparateHeaders() && (
+            viewType == VIEW_TYPE_HEADER ||
+            viewType == VIEW_TYPE_ANIMATED_HEADER ||
+            viewType == VIEW_TYPE_BLACK_HEADER ||
+            viewType == VIEW_TYPE_LARGE_HEADER
+        )) {
+            return true;
+        }
         return (
             viewType == VIEW_TYPE_SHADOW ||
             viewType == VIEW_TYPE_LARGE_SHADOW ||
@@ -650,6 +658,9 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_LARGE_HEADER:
                 ((HeaderCell) holder.itemView).setText(item.text);
                 ((HeaderCell) holder.itemView).setEnabled(item.enabled, true);
+                if (com.revgram.messenger.RevGramConfig.getSeparateHeaders()) {
+                    holder.itemView.setBackground(null);
+                }
                 break;
             case VIEW_TYPE_ANIMATED_HEADER:
                 HeaderCell animatedHeaderCell = (HeaderCell) holder.itemView;

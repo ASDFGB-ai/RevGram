@@ -3526,16 +3526,27 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public void setSections() {
-        setSections(dp(12), dp(16), false);
+        final int revRadius = com.revgram.messenger.RevGramConfig.getSectionRadius();
+        if (revRadius <= 0) {
+            setSections(0, 0f, false);
+        } else {
+            setSections(dp(12), dp(revRadius), false);
+        }
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(16), topPadding);
+        final int revRadius = com.revgram.messenger.RevGramConfig.getSectionRadius();
+        if (revRadius <= 0) {
+            setSections(0, 0f, topPadding);
+        } else {
+            setSections(dp(12), dp(revRadius), topPadding);
+        }
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         final Utilities.CallbackReturn<View, Boolean> isSectionView =
                 view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell ||
                         view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell ||
-                        view instanceof CollapseTextCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION);
+                        view instanceof CollapseTextCell ||
+                        (com.revgram.messenger.RevGramConfig.getSeparateHeaders() && view instanceof org.telegram.ui.Cells.HeaderCell)) && !Objects.equals(view.getTag(), TAG_NOT_SECTION);
         final Pair<Utilities.CallbackReturn<View, Boolean>, Utilities.CallbackReturn<Integer, Boolean>> callbacks =
                 cachedIsViewTypeShadow(this, isSectionView);
         setSections(callbacks.first, callbacks.second, padding, roundRadius, topPadding);

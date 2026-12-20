@@ -195,18 +195,26 @@ object RevGramHistoryDb {
     }
 
     @JvmStatic
-    fun clearAll(callback: (() -> Unit)? = null) {
+    fun clearAll(callback: (Boolean) -> Unit) {
         deletedCache.clear()
         editedCache.clear()
         executor.execute {
-            runCatching {
-                val db = getHelper()?.writableDatabase ?: return@execute
-                db.delete(TABLE_DELETED, null, null)
-                db.delete(TABLE_EDITS, null, null)
-            }.onFailure { FileLog.e("RevGramHistoryDb clearAll failed", it) }
-            if (callback != null) {
-                AndroidUtilities.runOnUIThread { callback() }
+            val result = runCatching {
+                val db = checkNotNull(getHelper()).writableDatabase
+                db.beginTransaction()
+                try {
+                    db.delete(TABLE_DELETED, null, null)
+                    db.delete(TABLE_EDITS, null, null)
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            }.onFailure {
+                FileLog.e("RevGramHistoryDb clearAll failed", it)
+                preloaded = false
+                init()
             }
+            AndroidUtilities.runOnUIThread { callback(result.isSuccess) }
         }
     }
 }

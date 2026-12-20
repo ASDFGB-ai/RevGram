@@ -2519,6 +2519,15 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (com.revgram.messenger.RevGramConfig.getUseSystemFonts()) {
+            if (assetPath != null && (assetPath.contains("mono") || assetPath.contains("Mono"))) {
+                return Typeface.MONOSPACE;
+            }
+            if (assetPath != null && (assetPath.contains("bold") || assetPath.contains("medium") || assetPath.contains("Medium") || assetPath.contains("Bold"))) {
+                return Typeface.DEFAULT_BOLD;
+            }
+            return Typeface.DEFAULT;
+        }
         if (com.revgram.messenger.RevGramConfig.getUseRevGramFont()) {
             Typeface rev = com.revgram.messenger.RevGramFonts.resolveTypeface(assetPath);
             if (rev != null) {

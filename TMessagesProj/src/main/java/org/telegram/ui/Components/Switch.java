@@ -382,6 +382,59 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
+        if (overrideColorProgress == 0 && com.revgram.messenger.RevGramConfig.isMd3Switches()) {
+            float mw = getMeasuredWidth();
+            float mh = getMeasuredHeight();
+            float w = Math.min(AndroidUtilities.dpf2(42f), mw - AndroidUtilities.dpf2(2f));
+            float h = Math.min(AndroidUtilities.dpf2(24f), mh - AndroidUtilities.dpf2(2f));
+            float left = (mw - w) * 0.5f;
+            float top = (mh - h) * 0.5f;
+            float trackR = h * 0.5f;
+            boolean isDark = Theme.isCurrentThemeDark();
+            int offTrack = isDark ? 0xFF26262C : 0xFFE1E4EA;
+            int offStroke = isDark ? 0xFF5A5A64 : 0xFF8C919C;
+            int onTrack = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
+
+            int trackColor = androidx.core.graphics.ColorUtils.blendARGB(offTrack, onTrack, progress);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(trackColor);
+            rectF.set(left, top, left + w, top + h);
+            canvas.drawRoundRect(rectF, trackR, trackR, paint);
+
+            if (progress < 0.99f) {
+                float strokeW = AndroidUtilities.dpf2(1.4f);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(strokeW);
+                paint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(offStroke, (int) (255 * (1f - progress))));
+                float hs = strokeW * 0.5f;
+                rectF.set(left + hs, top + hs, left + w - hs, top + h - hs);
+                canvas.drawRoundRect(rectF, trackR - hs, trackR - hs, paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
+
+            float minThumbR = Math.min(AndroidUtilities.dpf2(6.5f), h * 0.30f);
+            float maxThumbR = Math.min(AndroidUtilities.dpf2(9f), h * 0.39f);
+            float thumbR = minThumbR + (maxThumbR - minThumbR) * progress;
+            float minCx = left + trackR;
+            float maxCx = left + w - trackR;
+            float cx = minCx + (maxCx - minCx) * progress;
+            float cy = mh * 0.5f;
+
+            float lum = 0.299f * Color.red(onTrack) + 0.587f * Color.green(onTrack) + 0.114f * Color.blue(onTrack);
+            int onThumb = lum > 155f ? 0xFF000000 : 0xFFFFFFFF;
+            int offThumb = isDark ? 0xFF9E9EA8 : 0xFF6B707B;
+            paint.setColor(androidx.core.graphics.ColorUtils.blendARGB(offThumb, onThumb, progress));
+            canvas.drawCircle(cx, cy, thumbR, paint);
+
+            if (rippleDrawable != null) {
+                int icx = (int) cx;
+                int icy = (int) cy;
+                rippleDrawable.setBounds(icx - AndroidUtilities.dp(18), icy - AndroidUtilities.dp(18), icx + AndroidUtilities.dp(18), icy + AndroidUtilities.dp(18));
+                rippleDrawable.draw(canvas);
+            }
+            return;
+        }
+
         int width = AndroidUtilities.dp(31);
         int thumb = AndroidUtilities.dp(20);
         int x = (getMeasuredWidth() - width) / 2;
