@@ -114,6 +114,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private boolean justCreated = false;
     private boolean startPressed = false;
     private Drawable logoDrawable;
+    private android.widget.ImageView revGramLogoView;
+    private TextureView introTextureView;
     private CharSequence[] titles;
     private String[] messages;
     private int currentViewPagerPage;
@@ -154,11 +156,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public View createView(Context context) {
-        logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo).mutate();
-        logoDrawable.setBounds(0, dp(8.666f), dp(115), dp(35));
-        SpannableStringBuilder ssb = new SpannableStringBuilder(LocaleController.getString(R.string.Page1Title));
-        ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        titles[0] = ssb;
+        logoDrawable = null;
+        titles[0] = com.revgram.messenger.RevGramConfig.APP_NAME;
 
 
         actionBar.setAddToContainer(false);
@@ -219,8 +218,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             DialogsActivity.switchingTheme = true;
 
             // TODO: Generify this part, currently it's a clone of another theme switch toggle
-            String dayThemeName = "Blue";
-            String nightThemeName = "Night";
+            String dayThemeName = "RevGram Light";
+            String nightThemeName = "RevGram OLED";
 
             Theme.ThemeInfo themeInfo;
             boolean toDark;
@@ -249,7 +248,14 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
         TextureView textureView = new TextureView(context);
+        introTextureView = textureView;
+        introTextureView.setAlpha(0f);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        revGramLogoView = new android.widget.ImageView(context);
+        revGramLogoView.setImageResource(R.drawable.revgram_splash_logo);
+        revGramLogoView.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        revGramLogoView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
+        frameLayout2.addView(revGramLogoView, LayoutHelper.createFrame(124, 124, Gravity.CENTER));
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -302,6 +308,17 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             @Override
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
                 bottomPages.setPageOffset(position, positionOffset);
+
+                float page0Progress = position == 0 ? (1f - positionOffset) : 0f;
+                if (revGramLogoView != null) {
+                    revGramLogoView.setAlpha(page0Progress);
+                    revGramLogoView.setScaleX(0.85f + 0.15f * page0Progress);
+                    revGramLogoView.setScaleY(0.85f + 0.15f * page0Progress);
+                    revGramLogoView.setVisibility(page0Progress > 0.01f ? View.VISIBLE : View.INVISIBLE);
+                }
+                if (introTextureView != null) {
+                    introTextureView.setAlpha(1f - page0Progress);
+                }
 
                 float width = viewPager.getMeasuredWidth();
                 if (width == 0) {
@@ -464,7 +481,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public boolean hasForceLightStatusBar() {
-        return true;
+        return !Theme.isCurrentThemeDark();
     }
 
     @Override
@@ -964,7 +981,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     private void updateColors(boolean fromTheme) {
         startMessagingButtonBackground.setColors(new int[]{getThemedColor(Theme.key_featuredStickers_addButton), getThemedColor(Theme.key_featuredStickers_addButton2)});
-        logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
+        if (logoDrawable != null) {
+            logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
+        }
+        if (revGramLogoView != null) {
+            revGramLogoView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
+        }
         fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
         startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
@@ -1022,6 +1044,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (logoDrawable != null && logoColor != lastLogoColor) {
                 lastLogoColor = logoColor;
                 logoDrawable.setColorFilter(logoColor, PorterDuff.Mode.MULTIPLY);
+            }
+            if (revGramLogoView != null) {
+                revGramLogoView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
             }
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             if (switchLanguageTextView != null) {

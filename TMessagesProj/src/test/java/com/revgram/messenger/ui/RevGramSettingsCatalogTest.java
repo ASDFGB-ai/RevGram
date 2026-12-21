@@ -72,6 +72,13 @@ public class RevGramSettingsCatalogTest {
         assertTrue(catalog.search("слайдера", id -> "").get(Section.APPEARANCE).contains(Item.MD3_SLIDERS));
         assertTrue(catalog.search("плеер", id -> "").get(Section.APPEARANCE).contains(Item.MD3_PLAYER));
         assertTrue(catalog.search("профиля", id -> "").get(Section.APPEARANCE).contains(Item.MD3_PROFILE_BUTTONS));
+        assertTrue(catalog.search("стикер", id -> "").get(Section.CHATS).contains(Item.STICKER_SIZE));
+        assertTrue(catalog.search("стикер", id -> "").get(Section.CHATS).contains(Item.HIDE_TIME_ON_STICKERS));
+        assertTrue(catalog.search("клавиатуру", id -> "").get(Section.CHATS).contains(Item.HIDE_KEYBOARD_ON_SCROLL));
+        assertTrue(catalog.search("тап", id -> "").get(Section.CHATS).contains(Item.DOUBLE_TAP_IN));
+        assertTrue(catalog.search("тап", id -> "").get(Section.CHATS).contains(Item.DOUBLE_TAP_OUT));
+        assertTrue(catalog.search("подарка", id -> "").get(Section.CHATS).contains(Item.HIDE_GIFT_BUTTON));
+        assertTrue(catalog.search("скриншот", id -> "").get(Section.CHATS).contains(Item.SCREENSHOT_SHARE_PROMPT));
     }
 
     @Test public void blankAndUnmatchedQueriesHaveNoHits() {

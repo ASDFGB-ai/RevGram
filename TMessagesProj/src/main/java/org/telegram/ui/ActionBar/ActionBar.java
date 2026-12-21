@@ -572,17 +572,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
             }
         }
-        if (supportsHolidayImage && !titleOverlayShown && child == (useContainerForTitles ? titlesContainer : titleTextView[0])) {
-            final boolean forceSnow = com.revgram.messenger.RevGramConfig.getForceSnow();
-            if (forceSnow && Theme.getCurrentHolidayDrawable() == null) {
-                if (snowflakesEffect == null) {
-                    snowflakesEffect = new SnowflakesEffect(0);
-                }
-                snowflakesEffect.onDraw(this, canvas);
-            } else if (!forceSnow && !Theme.canStartHolidayAnimation() && !manualStart && snowflakesEffect != null) {
-                snowflakesEffect = null;
-            }
-        }
         if (clip) {
             canvas.restore();
         }
@@ -2579,6 +2568,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         super.dispatchDraw(canvas);
+
+        if (supportsHolidayImage && !titleOverlayShown) {
+            final boolean forceSnow = com.revgram.messenger.RevGramConfig.getForceSnow();
+            if (forceSnow && Theme.getCurrentHolidayDrawable() == null) {
+                if (snowflakesEffect == null) {
+                    snowflakesEffect = new SnowflakesEffect(0);
+                }
+                snowflakesEffect.onDraw(this, canvas);
+            } else if (!forceSnow && !Theme.canStartHolidayAnimation() && !manualStart && snowflakesEffect != null) {
+                snowflakesEffect = null;
+            }
+        }
     }
 
     private int customHeaderAlpha = 255;

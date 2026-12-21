@@ -1271,6 +1271,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_COPY_LINK = 22;
     public final static int OPTION_REVGRAM_EDIT_HISTORY = 199;
     public final static int OPTION_REVGRAM_DETAILS = 200;
+    public final static int OPTION_REVGRAM_SHARE_IMAGE = 201;
     public final static int OPTION_REPORT_CHAT = 23;
     public final static int OPTION_CANCEL_SENDING = 24;
     public final static int OPTION_UNVOTE = 25;
@@ -1731,6 +1732,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int open_direct = 70;
     private final static int remove_fee = 71;
     private final static int charge_fee = 72;
+    private final static int revgram_share_image = 73;
 
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_topics_panel = 75;
@@ -1972,6 +1974,26 @@ public class ChatActivity extends BaseFragment implements
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            MessageObject messageObject;
+            if (view instanceof ChatMessageCell) {
+                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
+            } else if (view instanceof ChatActionCell) {
+                messageObject = ((ChatActionCell) view).getMessageObject();
+            } else {
+                return false;
+            }
+            if (messageObject == null) {
+                return false;
+            }
+            final int dtAction = messageObject.isOutOwner()
+                ? com.revgram.messenger.RevGramConfig.getDoubleTapOutgoing()
+                : com.revgram.messenger.RevGramConfig.getDoubleTapIncoming();
+            if (dtAction == com.revgram.messenger.RevGramConfig.DOUBLE_TAP_NONE) {
+                return false;
+            }
+            if (dtAction != com.revgram.messenger.RevGramConfig.DOUBLE_TAP_REACTION) {
+                return !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isInScheduleMode() && !messageObject.isSponsored();
+            }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -1984,20 +2006,12 @@ public class ChatActivity extends BaseFragment implements
             if (!available) {
                 return false;
             }
-            MessageObject messageObject;
-            if (view instanceof ChatMessageCell) {
-                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
-            } else if (view instanceof ChatActionCell) {
-                messageObject = ((ChatActionCell) view).getMessageObject();
-            } else {
-                return false;
-            }
-            return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
+            return !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
         }
 
         @Override
         public void onDoubleTap(View view, int position, float x, float y) {
-            if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
+            if (getParentActivity() == null || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
                 return;
             }
             MessageObject messageObject;
@@ -2009,6 +2023,44 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
             } else {
+                return;
+            }
+            if (messageObject == null) {
+                return;
+            }
+            final int dtAction = messageObject.isOutOwner()
+                ? com.revgram.messenger.RevGramConfig.getDoubleTapOutgoing()
+                : com.revgram.messenger.RevGramConfig.getDoubleTapIncoming();
+            if (dtAction == com.revgram.messenger.RevGramConfig.DOUBLE_TAP_NONE) {
+                return;
+            }
+            if (dtAction != com.revgram.messenger.RevGramConfig.DOUBLE_TAP_REACTION) {
+                selectedObject = messageObject;
+                selectedObjectGroup = getValidGroupedMessage(messageObject);
+                switch (dtAction) {
+                    case com.revgram.messenger.RevGramConfig.DOUBLE_TAP_REPLY:
+                        processSelectedOption(OPTION_REPLY);
+                        return;
+                    case com.revgram.messenger.RevGramConfig.DOUBLE_TAP_COPY:
+                        processSelectedOption(OPTION_COPY);
+                        return;
+                    case com.revgram.messenger.RevGramConfig.DOUBLE_TAP_FORWARD:
+                        processSelectedOption(OPTION_FORWARD);
+                        return;
+                    case com.revgram.messenger.RevGramConfig.DOUBLE_TAP_EDIT:
+                        if (messageObject.canEditMessage(currentChat)) {
+                            processSelectedOption(OPTION_EDIT);
+                        } else {
+                            processSelectedOption(OPTION_REPLY);
+                        }
+                        return;
+                    case com.revgram.messenger.RevGramConfig.DOUBLE_TAP_DELETE:
+                        processSelectedOption(OPTION_DELETE);
+                        return;
+                }
+                return;
+            }
+            if (isSecretChat()) {
                 return;
             }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
@@ -3413,6 +3465,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        unregisterRevGramScreenshotObserver();
         AndroidUtilities.cancelRunOnUIThread(addToChatsOfferEnd); // [NEWS-ADD-CHATS]
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
@@ -3882,6 +3935,33 @@ public class ChatActivity extends BaseFragment implements
                     openForward(true);
                 } else if (id == share) {
                     share();
+                } else if (id == revgram_share_image) {
+                    java.util.HashMap<Integer, MessageObject> unique = new java.util.HashMap<>();
+                    for (int a = 0; a < 2; a++) {
+                        for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                            MessageObject obj = selectedMessagesIds[a].valueAt(b);
+                            if (obj == null || obj.messageOwner == null || obj.isSponsored() || obj.messageOwner.action != null) {
+                                continue;
+                            }
+                            unique.put(obj.getId(), obj);
+                        }
+                    }
+                    ArrayList<MessageObject> selected = new ArrayList<>(unique.values());
+                    selected.sort((a, b) -> {
+                        int cmp = Integer.compare(a.messageOwner.date, b.messageOwner.date);
+                        return cmp != 0 ? cmp : Integer.compare(a.getId(), b.getId());
+                    });
+                    clearSelectionMode();
+                    if (!selected.isEmpty()) {
+                        com.revgram.messenger.ui.RevGramMessageImageSheet.show(
+                                ChatActivity.this,
+                                selected,
+                                currentChat,
+                                currentUser,
+                                resourceProvider,
+                                false
+                        );
+                    }
                 } else if (id == open_direct) {
                     if (currentChat == null) return;
                     presentFragment(ChatActivity.of(-currentChat.linked_monoforum_id));
@@ -6986,6 +7066,12 @@ public class ChatActivity extends BaseFragment implements
                         groupEmojiPackHint.hide();
                     }
                     if (searchOtherButton != null && searchOtherButton.getVisibility() == View.VISIBLE && isKeyboardVisible()) {
+                        AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
+                    }
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING && com.revgram.messenger.RevGramConfig.getHideKeyboardOnScroll() && isKeyboardVisible()) {
+                        if (chatActivityEnterView != null) {
+                            chatActivityEnterView.hidePopup(true);
+                        }
                         AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
                     }
                     releaseNewsAnchor();
@@ -11015,6 +11101,7 @@ public class ChatActivity extends BaseFragment implements
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
+            actionModeViews.add(actionMode.addItemWithWidth(revgram_share_image, R.drawable.msg_gallery, dp(48), LocaleController.getString(R.string.RevGramShareAsImage)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
         } else {
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
@@ -26316,6 +26403,11 @@ public class ChatActivity extends BaseFragment implements
     private Pattern sponsoredUrlPattern;
     private MessageObject botSponsoredMessage;
     private void addSponsoredMessages(boolean animated) {
+        // RevGram: sponsored messages completely disabled.
+        return;
+    }
+
+    private void addSponsoredMessagesUnused(boolean animated) {
         if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
             return;
         }
@@ -31377,6 +31469,7 @@ public class ChatActivity extends BaseFragment implements
             contentView.onResume();
         }
         checkChecksHint();
+        registerRevGramScreenshotObserver();
 
         Bulletin.addDelegate(this, bulletinDelegate = new Bulletin.Delegate() {
             @Override
@@ -31578,6 +31671,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        unregisterRevGramScreenshotObserver();
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
@@ -35745,6 +35839,21 @@ public class ChatActivity extends BaseFragment implements
                 });
                 builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
                 showDialog(builder.create());
+                break;
+            }
+            case OPTION_REVGRAM_SHARE_IMAGE: {
+                final MessageObject target = selectedObject;
+                if (target == null || getParentActivity() == null) {
+                    break;
+                }
+                com.revgram.messenger.ui.RevGramMessageImageSheet.show(
+                        ChatActivity.this,
+                        java.util.Collections.singletonList(target),
+                        currentChat,
+                        currentUser,
+                        resourceProvider,
+                        false
+                );
                 break;
             }
             case OPTION_COPY_LINK: {
@@ -47547,6 +47656,11 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.msg_link);
                 }
                 if (selectedObject != null && selectedObject.getId() > 0) {
+                    if (!selectedObject.isSponsored() && (selectedObject.messageOwner == null || selectedObject.messageOwner.action == null)) {
+                        items.add(LocaleController.getString(R.string.RevGramShareAsImage));
+                        options.add(OPTION_REVGRAM_SHARE_IMAGE);
+                        icons.add(R.drawable.msg_photoeditor);
+                    }
                     if (com.revgram.messenger.ayu.RevGramHistoryDb.hasEditHistory(currentAccount, selectedObject.getDialogId(), selectedObject.getId())) {
                         items.add(LocaleController.getString(R.string.RevGramEditHistory));
                         options.add(OPTION_REVGRAM_EDIT_HISTORY);
@@ -49317,5 +49431,127 @@ public class ChatActivity extends BaseFragment implements
         keys.add(Theme.key_actionBarDefaultSubtitle);
         keys.add(Theme.key_actionBarDefaultTitle);
         keys.add(Theme.key_actionBarDefaultIcon);
+    }
+
+    private Object revGramScreenCaptureCallback;
+    private long revGramLastScreenshotPromptTime;
+
+    private void registerRevGramScreenshotObserver() {
+        if (Build.VERSION.SDK_INT < 34) {
+            return;
+        }
+        if (!com.revgram.messenger.RevGramConfig.getScreenshotSharePrompt()
+                || currentEncryptedChat != null
+                || getParentActivity() == null
+                || revGramScreenCaptureCallback != null) {
+            return;
+        }
+        try {
+            revGramScreenCaptureCallback = RevGramScreenCaptureHelper.register(
+                    getParentActivity(),
+                    this::onRevGramScreenshotCaptured
+            );
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private void unregisterRevGramScreenshotObserver() {
+        if (Build.VERSION.SDK_INT < 34 || revGramScreenCaptureCallback == null) {
+            revGramScreenCaptureCallback = null;
+            return;
+        }
+        try {
+            if (getParentActivity() != null) {
+                RevGramScreenCaptureHelper.unregister(getParentActivity(), revGramScreenCaptureCallback);
+            }
+        } catch (Throwable ignore) {
+        } finally {
+            revGramScreenCaptureCallback = null;
+        }
+    }
+
+    private void onRevGramScreenshotCaptured() {
+        if (isFinishing()
+                || paused
+                || getParentActivity() == null
+                || chatListView == null
+                || !com.revgram.messenger.RevGramConfig.getScreenshotSharePrompt()) {
+            return;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - revGramLastScreenshotPromptTime < 1500L) {
+            return;
+        }
+        revGramLastScreenshotPromptTime = now;
+
+        int topPad = chatListView.getPaddingTop();
+        int viewH = chatListView.getHeight();
+        java.util.HashMap<Integer, MessageObject> unique = new java.util.HashMap<>();
+        for (int i = 0; i < chatListView.getChildCount(); i++) {
+            View child = chatListView.getChildAt(i);
+            if (!(child instanceof ChatMessageCell)) {
+                continue;
+            }
+            if (child.getBottom() <= topPad || child.getTop() >= viewH) {
+                continue;
+            }
+            MessageObject obj = ((ChatMessageCell) child).getMessageObject();
+            if (obj == null || obj.messageOwner == null || obj.isSponsored() || obj.messageOwner.action != null || obj.getId() <= 0) {
+                continue;
+            }
+            unique.put(obj.getId(), obj);
+        }
+        if (unique.isEmpty()) {
+            return;
+        }
+        ArrayList<MessageObject> sorted = new ArrayList<>(unique.values());
+        sorted.sort((a, b) -> {
+            int cmp = Integer.compare(a.messageOwner.date, b.messageOwner.date);
+            return cmp != 0 ? cmp : Integer.compare(a.getId(), b.getId());
+        });
+        final ArrayList<MessageObject> captured;
+        if (sorted.size() > 5) {
+            captured = new ArrayList<>(sorted.subList(sorted.size() - 5, sorted.size()));
+        } else {
+            captured = sorted;
+        }
+        if (!BulletinFactory.canShowBulletin(ChatActivity.this)) {
+            return;
+        }
+        Drawable icon = androidx.core.content.ContextCompat.getDrawable(getParentActivity(), R.drawable.msg_gallery);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor, resourceProvider), PorterDuff.Mode.SRC_IN));
+        }
+        BulletinFactory.of(ChatActivity.this)
+                .createSimpleBulletin(
+                        icon,
+                        LocaleController.getString(R.string.RevGramScreenshotDetectedTitle),
+                        LocaleController.getString(R.string.RevGramScreenshotDetectedSub),
+                        LocaleController.getString(R.string.RevGramScreenshotShareAction),
+                        () -> com.revgram.messenger.ui.RevGramMessageImageSheet.show(
+                                ChatActivity.this,
+                                captured,
+                                currentChat,
+                                currentUser,
+                                resourceProvider,
+                                true
+                        )
+                )
+                .setDuration(5500)
+                .show(true);
+    }
+
+    @androidx.annotation.RequiresApi(34)
+    private static final class RevGramScreenCaptureHelper {
+        static Object register(android.app.Activity activity, Runnable onCaptured) {
+            android.app.Activity.ScreenCaptureCallback cb = onCaptured::run;
+            activity.registerScreenCaptureCallback(activity.getMainExecutor(), cb);
+            return cb;
+        }
+
+        static void unregister(android.app.Activity activity, Object token) {
+            activity.unregisterScreenCaptureCallback((android.app.Activity.ScreenCaptureCallback) token);
+        }
     }
 }

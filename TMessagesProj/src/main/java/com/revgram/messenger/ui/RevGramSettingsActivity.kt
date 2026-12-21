@@ -50,6 +50,7 @@ class RevGramSettingsActivity private constructor(
 
     private var pendingAvatarRebuild: Runnable? = null
     private var pendingSectionRebuild: Runnable? = null
+    private var pendingStickerRebuild: Runnable? = null
     private var md3Expanded = false
 
     private fun isMd3SubItem(item: Item?): Boolean = when (item) {
@@ -192,6 +193,11 @@ class RevGramSettingsActivity private constructor(
         pendingSectionRebuild?.let {
             AndroidUtilities.cancelRunOnUIThread(it)
             pendingSectionRebuild = null
+        }
+        pendingStickerRebuild?.let {
+            AndroidUtilities.cancelRunOnUIThread(it)
+            pendingStickerRebuild = null
+            parentLayout?.rebuildAllFragmentViews(false, false)
         }
         avatarPreview = null
         headerPreview = null
@@ -384,7 +390,21 @@ class RevGramSettingsActivity private constructor(
             Item.FOLDER_COUNTER_MODE -> UItem.asButton(item.id, title, currentFolderCounterLabel())
             Item.HIDE_ALL_CHATS -> check(RevGramConfig.hideAllChatsTab)
             Item.HIDE_PHONE -> check(RevGramConfig.hidePhoneNumber)
-            Item.DISABLE_ROUNDING -> check(RevGramConfig.disableNumberRounding)
+            Item.DISABLE_ROUNDING -> checkSub(RevGramConfig.disableNumberRounding, R.string.RevGramDisableRoundingInfo)
+            Item.DOUBLE_TAP_IN -> UItem.asButton(item.id, title, doubleTapActionLabel(RevGramConfig.doubleTapIncoming))
+            Item.DOUBLE_TAP_OUT -> UItem.asButton(item.id, title, doubleTapActionLabel(RevGramConfig.doubleTapOutgoing))
+            Item.STICKER_SIZE -> UItem.asIntSlideView(
+                0,
+                50,
+                RevGramConfig.stickerSize,
+                100,
+                { value -> "$value%" },
+                { value -> onStickerSizeChanged(value) }
+            ).apply { id = item.id }
+            Item.HIDE_TIME_ON_STICKERS -> check(RevGramConfig.hideTimeOnStickers)
+            Item.HIDE_KEYBOARD_ON_SCROLL -> check(RevGramConfig.hideKeyboardOnScroll)
+            Item.HIDE_GIFT_BUTTON -> check(RevGramConfig.hideGiftButton)
+            Item.SCREENSHOT_SHARE_PROMPT -> checkSub(RevGramConfig.screenshotSharePrompt, R.string.RevGramScreenshotSharePromptDesc)
             Item.HQ_PHOTO -> check(RevGramConfig.highQualityPhoto)
             Item.DISABLE_CAMERA -> check(RevGramConfig.disableCameraInAttach)
             Item.CONFIRM_CALLS -> check(RevGramConfig.confirmCalls)
@@ -565,6 +585,7 @@ class RevGramSettingsActivity private constructor(
             Item.FORCE_SNOW -> {
                 RevGramConfig.forceSnow = !RevGramConfig.forceSnow
                 refreshInPlace()
+                parentLayout?.rebuildAllFragmentViews(false, false)
             }
             Item.CENTER_TITLE -> {
                 RevGramConfig.centerActionBarTitle = !RevGramConfig.centerActionBarTitle
@@ -599,6 +620,25 @@ class RevGramSettingsActivity private constructor(
             }
             Item.DISABLE_ROUNDING -> {
                 RevGramConfig.disableNumberRounding = !RevGramConfig.disableNumberRounding
+                listView.adapter.update(true)
+            }
+            Item.DOUBLE_TAP_IN -> showDoubleTapDialog(outgoing = false)
+            Item.DOUBLE_TAP_OUT -> showDoubleTapDialog(outgoing = true)
+            Item.STICKER_SIZE -> Unit
+            Item.HIDE_TIME_ON_STICKERS -> {
+                RevGramConfig.hideTimeOnStickers = !RevGramConfig.hideTimeOnStickers
+                refreshInPlace()
+            }
+            Item.HIDE_KEYBOARD_ON_SCROLL -> {
+                RevGramConfig.hideKeyboardOnScroll = !RevGramConfig.hideKeyboardOnScroll
+                listView.adapter.update(true)
+            }
+            Item.HIDE_GIFT_BUTTON -> {
+                RevGramConfig.hideGiftButton = !RevGramConfig.hideGiftButton
+                refreshInPlace()
+            }
+            Item.SCREENSHOT_SHARE_PROMPT -> {
+                RevGramConfig.screenshotSharePrompt = !RevGramConfig.screenshotSharePrompt
                 listView.adapter.update(true)
             }
             Item.CONFIRM_CALLS -> {
@@ -689,6 +729,69 @@ class RevGramSettingsActivity private constructor(
         }
         pendingAvatarRebuild = task
         AndroidUtilities.runOnUIThread(task, 250)
+    }
+
+    private fun onStickerSizeChanged(value: Int) {
+        if (RevGramConfig.stickerSize == value) return
+        RevGramConfig.stickerSize = value
+        pendingStickerRebuild?.let { AndroidUtilities.cancelRunOnUIThread(it) }
+        val task = Runnable {
+            pendingStickerRebuild = null
+            parentLayout?.rebuildAllFragmentViews(false, false)
+        }
+        pendingStickerRebuild = task
+        AndroidUtilities.runOnUIThread(task, 250)
+    }
+
+    private fun doubleTapActionLabel(action: Int): String = when (action) {
+        RevGramConfig.DOUBLE_TAP_NONE -> getString(R.string.RevGramDoubleTapNone)
+        RevGramConfig.DOUBLE_TAP_REPLY -> getString(R.string.RevGramDoubleTapReply)
+        RevGramConfig.DOUBLE_TAP_COPY -> getString(R.string.RevGramDoubleTapCopy)
+        RevGramConfig.DOUBLE_TAP_FORWARD -> getString(R.string.RevGramDoubleTapForward)
+        RevGramConfig.DOUBLE_TAP_EDIT -> getString(R.string.RevGramDoubleTapEdit)
+        RevGramConfig.DOUBLE_TAP_DELETE -> getString(R.string.RevGramDoubleTapDelete)
+        else -> getString(R.string.RevGramDoubleTapReaction)
+    }
+
+    private fun showDoubleTapDialog(outgoing: Boolean) {
+        val context = parentActivity ?: return
+        val actions = if (outgoing) {
+            intArrayOf(
+                RevGramConfig.DOUBLE_TAP_NONE,
+                RevGramConfig.DOUBLE_TAP_REACTION,
+                RevGramConfig.DOUBLE_TAP_REPLY,
+                RevGramConfig.DOUBLE_TAP_COPY,
+                RevGramConfig.DOUBLE_TAP_FORWARD,
+                RevGramConfig.DOUBLE_TAP_EDIT,
+                RevGramConfig.DOUBLE_TAP_DELETE
+            )
+        } else {
+            intArrayOf(
+                RevGramConfig.DOUBLE_TAP_NONE,
+                RevGramConfig.DOUBLE_TAP_REACTION,
+                RevGramConfig.DOUBLE_TAP_REPLY,
+                RevGramConfig.DOUBLE_TAP_COPY,
+                RevGramConfig.DOUBLE_TAP_FORWARD,
+                RevGramConfig.DOUBLE_TAP_DELETE
+            )
+        }
+        val labels = Array<CharSequence>(actions.size) { idx -> doubleTapActionLabel(actions[idx]) }
+        val titleRes = if (outgoing) R.string.RevGramDoubleTapOutgoing else R.string.RevGramDoubleTapIncoming
+        showDialog(
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle(getString(titleRes))
+                .setItems(labels) { _, which ->
+                    val chosen = actions[which]
+                    if (outgoing) {
+                        RevGramConfig.doubleTapOutgoing = chosen
+                    } else {
+                        RevGramConfig.doubleTapIncoming = chosen
+                    }
+                    listView.adapter.update(true)
+                }
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .create()
+        )
     }
 
     private fun onSectionRadiusChanged(value: Int) {

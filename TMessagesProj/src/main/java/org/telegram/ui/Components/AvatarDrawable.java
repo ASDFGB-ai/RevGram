@@ -661,7 +661,13 @@ public class AvatarDrawable extends Drawable {
         if (avatarType == AVATAR_TYPE_ARCHIVED) {
             if (archivedAvatarProgress != 0) {
                 backgroundPaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_backgroundArchived), alpha));
-                canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                if (roundRadius >= 0) {
+                    float inset = size * (1.0f - archivedAvatarProgress) / 2.0f;
+                    AndroidUtilities.rectTmp.set(inset, inset, size - inset, size - inset);
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius * archivedAvatarProgress, roundRadius * archivedAvatarProgress, backgroundPaint);
+                } else {
+                    canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                }
                 if (Theme.dialogs_archiveAvatarDrawableRecolored) {
                     Theme.dialogs_archiveAvatarDrawable.beginApplyLayerColors();
                     Theme.dialogs_archiveAvatarDrawable.setLayerColor("Arrow1", Theme.getNonAnimatedColor(Theme.key_avatar_backgroundArchived));

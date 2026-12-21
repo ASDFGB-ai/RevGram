@@ -115,7 +115,12 @@ public class NewsAds {
 
         /** Asks for more ads, unless some wait, a request runs or the server had none this session. */
         public void load(int classGuid, Runnable onLoaded) {
-            if (loading || exhausted || !pending.isEmpty()) return;
+            // RevGram: feed ads completely disabled.
+            exhausted = true;
+            return;
+        }
+
+        private void loadUnused(int classGuid, Runnable onLoaded) {
             loading = true;
             TL_feed.TL_feed_getSponsoredMessages req = new TL_feed.TL_feed_getSponsoredMessages();
             req.for_you = forYou;

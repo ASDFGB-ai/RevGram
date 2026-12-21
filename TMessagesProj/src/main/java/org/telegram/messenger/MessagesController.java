@@ -1655,9 +1655,9 @@ public class MessagesController extends BaseController implements NotificationCe
         revokeTimePmLimit = mainPreferences.getInt("revokeTimePmLimit", 2147483647);
         canRevokePmInbox = mainPreferences.getBoolean("canRevokePmInbox", canRevokePmInbox);
         preloadFeaturedStickers = mainPreferences.getBoolean("preloadFeaturedStickers", false);
-        promoDialogId = mainPreferences.getLong("proxy_dialog", 0);
+        promoDialogId = 0;
         nextPromoInfoCheckTime = mainPreferences.getInt("nextPromoInfoCheckTime", 0);
-        promoDialogType = mainPreferences.getInt("promo_dialog_type", 0);
+        promoDialogType = 0;
         promoPsaMessage = mainPreferences.getString("promo_psa_message", null);
         promoPsaType = mainPreferences.getString("promo_psa_type", null);
         proxyDialogAddress = mainPreferences.getString("proxyDialogAddress", null);
@@ -9048,22 +9048,17 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                 }
-                promoDialogId = did;
-                if (res.proxy) {
-                    promoDialogType = PROMO_TYPE_PROXY;
-                } else if (!TextUtils.isEmpty(res.psa_type)) {
-                    promoDialogType = PROMO_TYPE_PSA;
-                    promoPsaType = res.psa_type;
-                } else {
-                    promoDialogType = PROMO_TYPE_OTHER;
-                }
+                // RevGram: suppress pinned proxy/promo ad dialogs while keeping server suggestions.
+                noDialog = true;
+                promoDialogId = 0;
+                promoDialogType = 0;
                 proxyDialogAddress = proxyAddress + proxySecret;
                 promoPsaMessage = res.psa_message;
                 nextPromoInfoCheckTime = res.expires;
                 SharedPreferences.Editor editor = getGlobalMainSettings().edit();
-                editor.putLong("proxy_dialog", promoDialogId);
+                editor.putLong("proxy_dialog", 0);
                 editor.putString("proxyDialogAddress", proxyDialogAddress);
-                editor.putInt("promo_dialog_type", promoDialogType);
+                editor.putInt("promo_dialog_type", 0);
                 if (promoPsaMessage != null) {
                     editor.putString("promo_psa_message", promoPsaMessage);
                 } else {
@@ -9077,7 +9072,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 editor.putInt("nextPromoInfoCheckTime", nextPromoInfoCheckTime);
                 editor.commit();
 
-                AndroidUtilities.runOnUIThread(() -> applyServerSuggestions(res.pending_suggestions, res.dismissed_suggestions, res.custom_pending_suggestion));
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (promoDialog != null) {
+                        removePromoDialog();
+                    }
+                    applyServerSuggestions(res.pending_suggestions, res.dismissed_suggestions, res.custom_pending_suggestion);
+                });
                 if (!noDialog) {
                     AndroidUtilities.runOnUIThread(() -> {
                         lastCheckPromoInfoTime = getConnectionsManager().getCurrentTime();
@@ -19962,6 +19962,11 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        // RevGram: sponsored messages completely disabled.
+        return null;
+    }
+
+    private SponsoredMessagesInfo getSponsoredMessagesUnused(long dialogId) {
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;
@@ -22786,9 +22791,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isSponsoredDisabled() {
-        TLRPC.UserFull userFull = getUserFull(getUserConfig().getClientUserId());
-        if (userFull == null) return false;
-        return !userFull.sponsored_enabled;
+        // RevGram: always treat sponsored messages as disabled.
+        return true;
     }
 
     private boolean loadingAvailableEffects;

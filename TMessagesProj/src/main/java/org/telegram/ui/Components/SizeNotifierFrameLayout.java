@@ -527,7 +527,8 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             && ((MotionBackgroundDrawable) backgroundDrawable).isStatic()
             && parallaxEffect == null
             && oldBackgroundDrawable == null
-            && snowflakesEffect == null;
+            && snowflakesEffect == null
+            && !com.revgram.messenger.RevGramConfig.getForceSnow();
         final int type = cache ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
         if (backgroundView.getLayerType() != type) {
             backgroundView.setLayerType(type, null);
@@ -669,6 +670,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             if (snowflakesEffect == null) {
                 snowflakesEffect = new SnowflakesEffect(1);
                 snowflakesEffect.setForcedColor(0xFFFFFFFF);
+                checkLayerType();
             }
             snowflakesEffect.onDraw(backgroundView, canvas);
         } else if (!forceSnow && !Theme.canStartHolidayAnimation() && snowflakesEffect != null) {

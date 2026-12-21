@@ -4864,8 +4864,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (dictHold()) { // [DICT-HOLD] the dictation button's own glyph (round video, where allowed: the camera)
                     if (dictHoldIcon == null) {
                         dictHoldIcon = getResources().getDrawable(R.drawable.input_dictation).mutate();
-                        dictHoldIcon.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
                     }
+                    int dictBg = getThemedColor(Theme.key_chat_messagePanelSend);
+                    int dictFg = AndroidUtilities.computePerceivedBrightness(dictBg) > 0.72f ? 0xFF000000 : Color.WHITE;
+                    dictHoldIcon.setColorFilter(new PorterDuffColorFilter(dictFg, PorterDuff.Mode.SRC_IN));
                     final int cx = getMeasuredWidth() / 2, cy = getMeasuredHeight() / 2, h = dp(12);
                     dictHoldIcon.setBounds(cx - h, cy - h, cx + h, cy + h);
                     dictHoldIcon.draw(canvas);
@@ -15676,6 +15678,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final TLRPC.UserFull myUserInfo = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());
         final TLRPC.User user = getParentFragment() == null ? null : getParentFragment().getCurrentUser();
         final boolean visible =
+            !com.revgram.messenger.RevGramConfig.getHideGiftButton() &&
             !MessagesController.getInstance(currentAccount).premiumPurchaseBlocked() &&
             getParentFragment() != null && user != null &&
             !BuildVars.IS_BILLING_UNAVAILABLE &&
@@ -20247,7 +20250,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 canvas.clipPath(path);
                 if (loadingShown > 0) {
-                    loadingPaint.setColor(0xFFFFFFFF);
+                    loadingPaint.setColor(loadingColor);
                     loadingPaint.setAlpha((int) (0xFF * loadingShown));
                     final float R = dp(8.66f);
                     AndroidUtilities.rectTmp.set(right - w / 2.0f - R, cy - R, right - w / 2.0f + R, cy + R);
@@ -20423,19 +20426,25 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private int drawableColor, inactiveDrawableColor, drawableInverseColor;
+        private int loadingColor = 0xFFFFFFFF;
 
         public void updateColors() {
             int sendBg = Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
-            int color = isNewDesignSendButton ? (AndroidUtilities.computePerceivedBrightness(sendBg) > 0.72f ? 0xFF000000 : Color.WHITE) : sendBg;
+            int fillBg = isNewDesignSendButton ? sendBg : (shouldDrawBackground() ? getFillColor() : sendBg);
+            int contrastFg = AndroidUtilities.computePerceivedBrightness(fillBg) > 0.72f ? 0xFF000000 : Color.WHITE;
+            int color = isNewDesignSendButton ? contrastFg : sendBg;
             int c = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
-            int inverseColor = Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider);
-            if (color != drawableColor || c != inactiveDrawableColor || inverseColor != drawableInverseColor) {
+            int inverseColor = shouldDrawBackground() ? contrastFg : Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider);
+            if (color != drawableColor || c != inactiveDrawableColor || inverseColor != drawableInverseColor || contrastFg != loadingColor) {
                 drawableColor = color;
                 inactiveDrawableColor = c;
                 drawableInverseColor = inverseColor;
+                loadingColor = contrastFg;
                 drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
                 inactiveDrawable.setColorFilter(new PorterDuffColorFilter(Color.argb(0xb4, Color.red(c), Color.green(c), Color.blue(c)), PorterDuff.Mode.SRC_IN));
                 drawableInverse.setColorFilter(new PorterDuffColorFilter(inverseColor, PorterDuff.Mode.SRC_IN));
+                count.setTextColor(contrastFg);
+                priceText.setTextColor(contrastFg);
             }
             if (isNewDesignSendButton) {
                 backgroundPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));

@@ -177,24 +177,20 @@ public static VideoAds make(
     }
 
     private void init(BulletinFactory bulletinFactory) {
-        this.bulletinFactory = bulletinFactory;
-        this.lastTime = System.currentTimeMillis();
-        this.first = true;
-        if (cache.loaded) {
-            start_delay = cache.startDelay;
-            between_delay = cache.betweenDelay;
-            ads.addAll(cache.ads);
-            loaded = true;
-            schedule();
-        } else {
-            load();
-        }
+        // RevGram: video ads completely disabled.
+        loaded = true;
+        return;
     }
 
     private int requestId;
     private boolean loading, loaded;
     private void load() {
-        if (loading || loaded) return;
+        // RevGram: video ads completely disabled.
+        loaded = true;
+        return;
+    }
+
+    private void loadUnused() {
 
         if (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()) {
             return;

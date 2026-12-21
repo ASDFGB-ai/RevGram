@@ -39,6 +39,14 @@ object RevGramConfig {
     const val GLASS_STROKE_THIN = 1
     const val GLASS_STROKE_OFF = 2
 
+    const val DOUBLE_TAP_NONE = 0
+    const val DOUBLE_TAP_REACTION = 1
+    const val DOUBLE_TAP_REPLY = 2
+    const val DOUBLE_TAP_COPY = 3
+    const val DOUBLE_TAP_FORWARD = 4
+    const val DOUBLE_TAP_EDIT = 5
+    const val DOUBLE_TAP_DELETE = 6
+
     private const val PREFS_NAME = "revgram_config"
     private const val KEY_USE_REVGRAM_FONT = "use_revgram_font"
     private const val KEY_USE_PIXEL_BRAND = "use_pixel_brand"
@@ -101,6 +109,19 @@ object RevGramConfig {
     private const val KEY_MD3_PROFILE_BUTTONS = "ui_md3_profile_buttons"
     private const val KEY_MD3_PLAYER = "ui_md3_player"
 
+    private const val KEY_DOUBLE_TAP_IN = "chat_double_tap_in"
+    private const val KEY_DOUBLE_TAP_OUT = "chat_double_tap_out"
+    private const val KEY_STICKER_SIZE = "chat_sticker_size"
+    private const val KEY_HIDE_TIME_ON_STICKERS = "chat_hide_time_on_stickers"
+    private const val KEY_HIDE_KEYBOARD_ON_SCROLL = "chat_hide_keyboard_on_scroll"
+    private const val KEY_HIDE_GIFT_BUTTON = "chat_hide_gift_button"
+    private const val KEY_SCREENSHOT_SHARE_PROMPT = "rg_screenshot_share_prompt"
+    private const val KEY_SHARE_IMG_WATERMARK = "share_img_watermark"
+    private const val KEY_SHARE_IMG_AUTHORS = "share_img_authors"
+    private const val KEY_SHARE_IMG_TIME = "share_img_time"
+    private const val KEY_SHARE_IMG_THEME_INDEX = "share_img_theme_idx"
+    private const val KEY_SHARE_IMG_DARK_MODE = "share_img_dark_mode"
+
     @Volatile private var initialized = false
 
     @Volatile private var cachedUseRevGramFont = true
@@ -160,6 +181,19 @@ object RevGramConfig {
     @Volatile private var cachedMd3BottomBar = true
     @Volatile private var cachedMd3ProfileButtons = true
     @Volatile private var cachedMd3Player = true
+
+    @Volatile private var cachedDoubleTapIn = DOUBLE_TAP_REACTION
+    @Volatile private var cachedDoubleTapOut = DOUBLE_TAP_REACTION
+    @Volatile private var cachedStickerSize = 100
+    @Volatile private var cachedHideTimeOnStickers = false
+    @Volatile private var cachedHideKeyboardOnScroll = false
+    @Volatile private var cachedHideGiftButton = false
+    @Volatile private var cachedScreenshotSharePrompt = true
+    @Volatile private var cachedShareImgWatermark = true
+    @Volatile private var cachedShareImgAuthors = true
+    @Volatile private var cachedShareImgTime = true
+    @Volatile private var cachedShareImgThemeIndex = 0
+    @Volatile private var cachedShareImgDarkMode = -1
 
     @Volatile private var themeCacheInitialized = false
     @Volatile private var oledThemeActive = false
@@ -245,6 +279,19 @@ object RevGramConfig {
             cachedMd3BottomBar = p.getBoolean(KEY_MD3_BOTTOM_BAR, true)
             cachedMd3ProfileButtons = p.getBoolean(KEY_MD3_PROFILE_BUTTONS, true)
             cachedMd3Player = p.getBoolean(KEY_MD3_PLAYER, true)
+
+            cachedDoubleTapIn = p.getInt(KEY_DOUBLE_TAP_IN, DOUBLE_TAP_REACTION).coerceIn(0, 6)
+            cachedDoubleTapOut = p.getInt(KEY_DOUBLE_TAP_OUT, DOUBLE_TAP_REACTION).coerceIn(0, 6)
+            cachedStickerSize = p.getInt(KEY_STICKER_SIZE, 100).coerceIn(50, 100)
+            cachedHideTimeOnStickers = p.getBoolean(KEY_HIDE_TIME_ON_STICKERS, false)
+            cachedHideKeyboardOnScroll = p.getBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, false)
+            cachedHideGiftButton = p.getBoolean(KEY_HIDE_GIFT_BUTTON, false)
+            cachedScreenshotSharePrompt = p.getBoolean(KEY_SCREENSHOT_SHARE_PROMPT, true)
+            cachedShareImgWatermark = p.getBoolean(KEY_SHARE_IMG_WATERMARK, true)
+            cachedShareImgAuthors = p.getBoolean(KEY_SHARE_IMG_AUTHORS, true)
+            cachedShareImgTime = p.getBoolean(KEY_SHARE_IMG_TIME, true)
+            cachedShareImgThemeIndex = p.getInt(KEY_SHARE_IMG_THEME_INDEX, 0).coerceAtLeast(0)
+            cachedShareImgDarkMode = p.getInt(KEY_SHARE_IMG_DARK_MODE, -1).coerceIn(-1, 1)
             initialized = true
         }
     }
@@ -494,6 +541,79 @@ object RevGramConfig {
     @JvmStatic var md3Player: Boolean
         get() { ensureLoaded(); return cachedMd3Player }
         set(v) { cachedMd3Player = v; initialized = true; prefs?.edit()?.putBoolean(KEY_MD3_PLAYER, v)?.apply() }
+
+    @JvmStatic var doubleTapIncoming: Int
+        get() { ensureLoaded(); return cachedDoubleTapIn }
+        set(v) {
+            val clamped = v.coerceIn(0, 6)
+            cachedDoubleTapIn = clamped
+            initialized = true
+            prefs?.edit()?.putInt(KEY_DOUBLE_TAP_IN, clamped)?.apply()
+        }
+
+    @JvmStatic var doubleTapOutgoing: Int
+        get() { ensureLoaded(); return cachedDoubleTapOut }
+        set(v) {
+            val clamped = v.coerceIn(0, 6)
+            cachedDoubleTapOut = clamped
+            initialized = true
+            prefs?.edit()?.putInt(KEY_DOUBLE_TAP_OUT, clamped)?.apply()
+        }
+
+    @JvmStatic var stickerSize: Int
+        get() { ensureLoaded(); return cachedStickerSize }
+        set(v) {
+            val clamped = v.coerceIn(50, 100)
+            cachedStickerSize = clamped
+            initialized = true
+            prefs?.edit()?.putInt(KEY_STICKER_SIZE, clamped)?.apply()
+        }
+
+    @JvmStatic var hideTimeOnStickers: Boolean
+        get() { ensureLoaded(); return cachedHideTimeOnStickers }
+        set(v) { cachedHideTimeOnStickers = v; initialized = true; prefs?.edit()?.putBoolean(KEY_HIDE_TIME_ON_STICKERS, v)?.apply() }
+
+    @JvmStatic var hideKeyboardOnScroll: Boolean
+        get() { ensureLoaded(); return cachedHideKeyboardOnScroll }
+        set(v) { cachedHideKeyboardOnScroll = v; initialized = true; prefs?.edit()?.putBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, v)?.apply() }
+
+    @JvmStatic var hideGiftButton: Boolean
+        get() { ensureLoaded(); return cachedHideGiftButton }
+        set(v) { cachedHideGiftButton = v; initialized = true; prefs?.edit()?.putBoolean(KEY_HIDE_GIFT_BUTTON, v)?.apply() }
+
+    @JvmStatic var screenshotSharePrompt: Boolean
+        get() { ensureLoaded(); return cachedScreenshotSharePrompt }
+        set(v) { cachedScreenshotSharePrompt = v; initialized = true; prefs?.edit()?.putBoolean(KEY_SCREENSHOT_SHARE_PROMPT, v)?.apply() }
+
+    @JvmStatic var shareImageShowWatermark: Boolean
+        get() { ensureLoaded(); return cachedShareImgWatermark }
+        set(v) { cachedShareImgWatermark = v; initialized = true; prefs?.edit()?.putBoolean(KEY_SHARE_IMG_WATERMARK, v)?.apply() }
+
+    @JvmStatic var shareImageShowAuthors: Boolean
+        get() { ensureLoaded(); return cachedShareImgAuthors }
+        set(v) { cachedShareImgAuthors = v; initialized = true; prefs?.edit()?.putBoolean(KEY_SHARE_IMG_AUTHORS, v)?.apply() }
+
+    @JvmStatic var shareImageShowTime: Boolean
+        get() { ensureLoaded(); return cachedShareImgTime }
+        set(v) { cachedShareImgTime = v; initialized = true; prefs?.edit()?.putBoolean(KEY_SHARE_IMG_TIME, v)?.apply() }
+
+    @JvmStatic var shareImageThemeIndex: Int
+        get() { ensureLoaded(); return cachedShareImgThemeIndex }
+        set(v) {
+            val clamped = v.coerceAtLeast(0)
+            cachedShareImgThemeIndex = clamped
+            initialized = true
+            prefs?.edit()?.putInt(KEY_SHARE_IMG_THEME_INDEX, clamped)?.apply()
+        }
+
+    @JvmStatic var shareImageDarkMode: Int
+        get() { ensureLoaded(); return cachedShareImgDarkMode }
+        set(v) {
+            val clamped = v.coerceIn(-1, 1)
+            cachedShareImgDarkMode = clamped
+            initialized = true
+            prefs?.edit()?.putInt(KEY_SHARE_IMG_DARK_MODE, clamped)?.apply()
+        }
 
     @JvmStatic fun isMd3Switches(): Boolean = md3Enabled && md3Switches
     @JvmStatic fun isMd3Sliders(): Boolean = md3Enabled && md3Sliders

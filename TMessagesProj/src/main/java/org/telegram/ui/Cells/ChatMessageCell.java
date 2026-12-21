@@ -1638,6 +1638,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean drawName;
     boolean drawNameLayout;
     boolean drawNameAvatar;
+    public boolean revGramHideTime;
+    public boolean revGramHideAuthor;
 
     private float ephemeralX, ephemeralY;
     private StaticLayout ephemeralLayout;
@@ -6940,6 +6942,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     maxWidth = getCompactContentWidth();
                 }
                 drawName = drawAvatar || hasCompactNameAvatar() || isPinnedChat || isSavedChat && !messageObject.isOutOwner() && (messageObject.getSavedDialogId() < 0 || messageObject.getSavedDialogId() == UserObject.ANONYMOUS) || (messageObject.messageOwner.peer_id != null && messageObject.messageOwner.peer_id.channel_id != 0 && (!messageObject.isOutOwner() || messageObject.isSupergroup())) || messageObject.isImportedForward() && messageObject.messageOwner.fwd_from.from_id == null;
+                if (revGramHideAuthor) {
+                    drawName = false;
+                }
 
                 availableTimeWidth = maxWidth;
                 if (messageObject.isRoundVideo()) {
@@ -8401,6 +8406,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 ensureContact().visible = true;
 
                 drawName = isSavedChat && !messageObject.isOutOwner() && (messageObject.getSavedDialogId() < 0 || messageObject.getSavedDialogId() == UserObject.ANONYMOUS) || messageObject.isFromGroup() && messageObject.isSupergroup() || messageObject.isImportedForward() && messageObject.messageOwner.fwd_from.from_id == null;
+                if (revGramHideAuthor) {
+                    drawName = false;
+                }
                 drawForwardedName = !isRepliesChat;
                 drawPhotoImage = true;
                 photoImage.setRoundRadius(dp(22));
@@ -8512,6 +8520,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 poll.setMessageContentIfPoll(messageObject, messageIdChanged);
             } else if (messageObject.type == MessageObject.TYPE_PAID_MEDIA) {
                 drawName = isSavedChat && !messageObject.isOutOwner() && (messageObject.getSavedDialogId() < 0 || messageObject.getSavedDialogId() == UserObject.ANONYMOUS) || (messageObject.isFromGroup() && messageObject.isSupergroup() || hasCompactNameAvatar() || messageObject.isImportedForward() && messageObject.messageOwner.fwd_from.from_id == null) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0);
+                if (revGramHideAuthor) {
+                    drawName = false;
+                }
                 drawForwardedName = !isRepliesChat;
 
                 if (groupMedia == null) {
@@ -8656,6 +8667,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (!messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
                     // compact mode has no side avatar to tell senders apart, so wherever it would be, the name shows
                     drawName = (isSavedChat && !messageObject.isOutOwner() && (messageObject.getSavedDialogId() < 0 || messageObject.getSavedDialogId() == UserObject.ANONYMOUS) || messageObject.isFromGroup() && messageObject.isSupergroup() || hasCompactNameAvatar() || messageObject.isRepostPreview || messageObject.isImportedForward() && messageObject.messageOwner.fwd_from.from_id == null || isSideMenuEnabled && !messageObject.isOutOwner() && (isMonoForum && isAllChats || isForum)) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0);
+                    if (revGramHideAuthor) {
+                        drawName = false;
+                    }
                 }
                 mediaBackground = isMedia = messageObject.type != MessageObject.TYPE_FILE;
                 drawImageButton = true;
@@ -9021,6 +9035,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * 0.4f);
                     } else {
                         maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.5f);
+                    }
+                    int revStickerSize = com.revgram.messenger.RevGramConfig.getStickerSize();
+                    if (revStickerSize < 100) {
+                        float scale = revStickerSize / 100f;
+                        maxWidth = Math.max(dp(64), (int) (maxWidth * scale));
+                        maxHeight = maxWidth;
                     }
                     String filter;
                     if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
@@ -12792,7 +12812,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             radialProgress.setProgressRect((int) buttonX, (int) buttonY, (int) buttonX + dp(44), (int) buttonY + dp(44));
         }
         updateSeekBarWaveformWidth(canvas);
-        forceNotDrawTime = currentMessagesGroup != null || delegate != null && delegate.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES;
+        forceNotDrawTime = revGramHideTime
+                || currentMessagesGroup != null
+                || delegate != null && delegate.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES
+                || (com.revgram.messenger.RevGramConfig.getHideTimeOnStickers() && currentMessageObject != null && (currentMessageObject.isSticker() || currentMessageObject.isAnimatedSticker() || currentMessageObject.isVideoSticker()));
         photoImage.setPressed((isHighlightedAnimated || isHighlighted) && currentPosition != null ? 2 : 0);
         photoImage.setVisible(!PhotoViewer.isShowingImage(currentMessageObject) && !SecretMediaViewer.getInstance().isShowingImage(currentMessageObject) && !StoryViewer.isShowingImage(currentMessageObject), false);
         blurredPhotoImage.setVisible(fitPhotoImage || !PhotoViewer.isShowingImage(currentMessageObject) && !SecretMediaViewer.getInstance().isShowingImage(currentMessageObject) && !StoryViewer.isShowingImage(currentMessageObject), false);
@@ -24238,6 +24261,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public boolean needDrawAvatar() {
+        if (revGramHideAuthor) {
+            return false;
+        }
         if (isCompactIn()) {
             // compact mode draws the avatar next to the name instead of at the side
             return false;

@@ -3712,7 +3712,7 @@ public class Theme {
                 new int[]    {          0,                             52,                            46,                            57,                            45,                            64,                            52,                            35,                            36,                            41,                            50,                            50,                            35,                            38,                            37,                            30 }
                 );
         sortAccents(themeInfo);
-        themes.add(currentDayTheme = defaultTheme = themeInfo);
+        themes.add(themeInfo);
         themesDict.put("Blue", themeInfo);
 
         themeInfo = new ThemeInfo();
@@ -3732,7 +3732,7 @@ public class Theme {
         themeInfo.previewInColor = 0xffffffff;
         themeInfo.previewOutColor = 0xffe7eaef;
         themeInfo.sortIndex = 1;
-        themes.add(themeInfo);
+        themes.add(currentDayTheme = defaultTheme = themeInfo);
         themesDict.put("RevGram Light", themeInfo);
 
         themeInfo = new ThemeInfo();
